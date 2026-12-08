@@ -156,6 +156,13 @@ type :code:`ssh::client::host_config_entry`:
      ciphers => [ 'aes128-cbc', '3des-cbc' ],
    }
 
+.. NOTE::
+
+   A ``ciphers`` list in a host entry replaces the list from the system
+   cryptographic policy for connections to that host.  ``aes128-cbc`` and
+   ``3des-cbc`` are not in the ``DEFAULT`` policy on EL9 or EL10.  Set the
+   list only for hosts that need it, and only to what they need.
+
 
 Managing Additional Settings with ``ssh_config``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

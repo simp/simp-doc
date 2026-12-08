@@ -11,5 +11,4 @@ Contributing to SIMP
   Maintenance_Procedure
   Documentation
   Building_A_SIMP_ISO
-  Testing_on_FIPS_Systems
   Resources
