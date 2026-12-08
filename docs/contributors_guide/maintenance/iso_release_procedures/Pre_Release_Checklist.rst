@@ -401,8 +401,6 @@ tested in acceptance/simp-packer tests) do function as advertised:
   - auditing operations
 
 * A 'simp_poss' client operates with a SIMP server
-* The SIMP server can be converted from FIPS enabled to FIPS
-  disabled mode.
 * The SIMP server can be converted from Selinux enforcing to Selinux
   permissive.
 * The SIMP server can be converted from Selinux permissive to Selinux

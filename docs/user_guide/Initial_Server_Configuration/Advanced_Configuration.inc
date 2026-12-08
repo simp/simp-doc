@@ -133,7 +133,8 @@ that variables beginning with ``cli::`` are only used internally by
 +--------------------------------+-------------------------------------------+
 | simp_options::\dns::servers    | List of DNS servers for the managed hosts |
 +--------------------------------+-------------------------------------------+
-| simp_options::fips             | Enable FIPS-140-2 compliance; *true*      |
+| simp_options::fips             | Whether hosts are in FIPS mode, which is  |
+|                                | chosen when the OS is installed; *true*   |
 |                                | or *false*; value automatically set to    |
 |                                | detected system FIPS status               |
 +--------------------------------+-------------------------------------------+
