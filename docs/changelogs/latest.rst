@@ -652,6 +652,36 @@ Significant Updates
 
    Add the significant updates.
 
+.. _changelog-7.0.0-signing-key:
+
+New package signing key
+^^^^^^^^^^^^^^^^^^^^^^^
+
+The packages in this release are signed with a new key,
+``RPM-GPG-KEY-SIMP-7``, with SHA-512 signatures.  From this release on, each
+SIMP major release has its own signing key.
+
+* Key fingerprint: ``9009 9AA7 6586 505C D312  674A D5D4 4528 71FB 0046``
+
+:package:`simp-gpgkeys` 4.0.2 and later ship it, and the
+``simp::yum::repo::gpgkeys::simp()`` function in :pupmod:`simp/simp` 11.0.2 and
+later lists it, so systems that use the SIMP server's repositories trust it.
+
+:package:`simp-gpgkeys` 4.0.0 and later also:
+
+* Add the OpenVox, EPEL 9 and EPEL 10 keys.
+* Copy the OS release keys on AlmaLinux, Rocky Linux, Oracle Linux and CentOS
+  Stream, as well as Red Hat Enterprise Linux and CentOS.
+* Remove the expired ``RPM-GPG-KEY-SIMP-6`` and
+  ``RPM-GPG-KEY-SICURA-CE-RELEASE`` keys.
+* Remove the EL7-only CentOS 7 and EPEL 7 keys, so a SIMP server no longer
+  serves them from :file:`/var/www/yum/SIMP/GPGKEYS`.
+
+.. todo::
+
+   Describe where the release packages are published, and how to set up the
+   repositories (simp/simp-core#957).
+
 .. _changelog-7.0.0-kickstarts:
 
 Kickstarts and ISOs for EL8, EL9 and EL10
