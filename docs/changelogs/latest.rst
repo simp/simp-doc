@@ -94,6 +94,57 @@ Declare each login in only one place.  A login that appears in both
 ``selinux::login_resources`` and a ``vox_selinux::login`` declaration fails to
 compile with a duplicate declaration error.
 
+simp/selinux fails if vox_selinux::mode or vox_selinux::type is set
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/selinux` manages :file:`/etc/selinux/config` and the running
+SELinux mode.  When ``vox_selinux::mode`` or ``vox_selinux::type`` is set,
+:pupmod:`simp/vox_selinux` edits the same settings, and the two modules can
+undo each other's changes.  :pupmod:`simp/selinux` 5.0.0 now fails to compile
+when either is set, even to a value that matches its own.  The same applies to
+``vox_selinux::config::mode`` and ``vox_selinux::config::type`` in Hiera.
+
+Remove them from Hiera, and set the matching :pupmod:`simp/selinux` parameter
+instead:
+
++--------------------------+------------------------+
+| Remove                   | Set instead            |
++==========================+========================+
+| ``vox_selinux::mode``    | ``selinux::ensure``    |
++--------------------------+------------------------+
+| ``vox_selinux::type``    | ``selinux::mode``      |
++--------------------------+------------------------+
+
+``selinux::mode`` accepts ``targeted`` and ``mls``.  The ``minimum`` policy
+type that ``vox_selinux::type`` accepts has no equivalent.
+
+Enabling SELinux on a disabled host boots in permissive mode first
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A host that boots with SELinux disabled (``selinux=0`` on the kernel command
+line, or ``SELINUX=disabled`` in :file:`/etc/selinux/config`) has an unlabeled
+filesystem.  Earlier :pupmod:`simp/selinux` releases set such a host to boot
+straight into enforcing mode, and with ``selinux::kernel_enforce`` the host
+stopped early in boot, because systemd could not start.
+
+When SELinux is disabled and ``selinux::ensure`` enables it,
+:pupmod:`simp/selinux` 5.0.0 now:
+
+#. sets the host to boot in permissive mode (``SELINUX=permissive``, and
+   ``enforcing=0`` when ``selinux::kernel_enforce`` is set) and requests a
+   relabel, whatever ``selinux::autorelabel`` is set to;
+#. switches the host to enforcing on the first Puppet run after it boots with
+   SELinux enabled.
+
+Enabling SELinux therefore takes a reboot and another Puppet run before the
+host enforces.
+
+Facter reports SELinux disabled in most image builds and containers, so images
+built with :pupmod:`simp/selinux` also get ``SELINUX=permissive`` and
+:file:`/.autorelabel`.  If your image tooling labels the filesystem itself, set
+``selinux::permissive_first_boot`` to ``false`` to write the target state
+directly.
+
 .. _changelog-7.0.0-deprecation-notices:
 
 Deprecation Notices
