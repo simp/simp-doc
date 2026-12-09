@@ -99,9 +99,10 @@ simp/selinux fails if vox_selinux::mode or vox_selinux::type is set
 
 :pupmod:`simp/selinux` manages :file:`/etc/selinux/config` and the running
 SELinux mode.  When ``vox_selinux::mode`` or ``vox_selinux::type`` is set,
-:pupmod:`simp/vox_selinux` edits the same settings, and each Puppet run undoes
-the other's changes.  :pupmod:`simp/selinux` 5.0.0 now fails to compile when
-either is set.
+:pupmod:`simp/vox_selinux` edits the same settings, and the two modules can
+undo each other's changes.  :pupmod:`simp/selinux` 5.0.0 now fails to compile
+when either is set, even to a value that matches its own.  The same applies to
+``vox_selinux::config::mode`` and ``vox_selinux::config::type`` in Hiera.
 
 Remove them from Hiera, and set the matching :pupmod:`simp/selinux` parameter
 instead:
