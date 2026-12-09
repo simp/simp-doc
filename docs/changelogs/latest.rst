@@ -72,9 +72,10 @@ If you declare ``selinux_login`` resources directly, declare
 * An entry that is not ``ensure: absent`` must set ``selinux_user`` (or the
   deprecated ``seuser``).  An entry that sets only an MLS range, to change an
   existing mapping, now fails to compile.
-* An entry that sets both spellings of the same key, such as ``seuser`` and
-  ``selinux_user``, or ``mls_range`` and ``selinux_mlsrange``, fails to
-  compile.  Remove the old key when you add the new one.
+* If an entry sets both spellings of the same key, such as ``seuser`` and
+  ``selinux_user``, the new key wins and the old one is ignored with a
+  warning.  This can happen when different Hiera layers set the same login,
+  because ``selinux::login_resources`` is deep merged.
 * Write MLS ranges in their untranslated form, such as ``s0-s0:c0.c1023``.
   A translated name such as ``SystemLow-SystemHigh`` is reapplied on every
   run.
