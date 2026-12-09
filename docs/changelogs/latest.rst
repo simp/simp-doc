@@ -94,6 +94,29 @@ Declare each login in only one place.  A login that appears in both
 ``selinux::login_resources`` and a ``vox_selinux::login`` declaration fails to
 compile with a duplicate declaration error.
 
+simp/selinux fails if vox_selinux::mode or vox_selinux::type is set
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/selinux` manages :file:`/etc/selinux/config` and the running
+SELinux mode.  When ``vox_selinux::mode`` or ``vox_selinux::type`` is set,
+:pupmod:`simp/vox_selinux` edits the same settings, and each Puppet run undoes
+the other's changes.  :pupmod:`simp/selinux` 5.0.0 now fails to compile when
+either is set.
+
+Remove them from Hiera, and set the matching :pupmod:`simp/selinux` parameter
+instead:
+
++--------------------------+------------------------+
+| Remove                   | Set instead            |
++==========================+========================+
+| ``vox_selinux::mode``    | ``selinux::ensure``    |
++--------------------------+------------------------+
+| ``vox_selinux::type``    | ``selinux::mode``      |
++--------------------------+------------------------+
+
+``selinux::mode`` accepts ``targeted`` and ``mls``.  The ``minimum`` policy
+type that ``vox_selinux::type`` accepts has no equivalent.
+
 .. _changelog-7.0.0-deprecation-notices:
 
 Deprecation Notices
