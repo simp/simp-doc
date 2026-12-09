@@ -16,12 +16,72 @@ SIMP Community Edition (CE) 7.0.0
   PageBreak
 
 
+.. _changelog-7.0.0-os-compatibility:
+
 OS compatibility
 ----------------
 
+.. contents::
+  :depth: 2
+  :local:
+
+This release supports the following operating systems on x86_64:
+
+* AlmaLinux 8, 9 and 10
+* CentOS Stream 9 and 10
+* Oracle Linux 8, 9 and 10
+* Red Hat Enterprise Linux 8, 9 and 10
+* Rocky Linux 8, 9 and 10
+
 .. todo::
 
-   List the OS releases this release is known to work with.
+   List the OS point releases this release is known to work with.
+
+EL9 and EL10 support
+^^^^^^^^^^^^^^^^^^^^
+
+This release adds support for EL9 and EL10.
+
+A few modules do not support EL10 yet:
+
+* :pupmod:`simp/dhcp`: EL10 does not ship the ISC DHCP server, and the module
+  cannot manage Kea, the DHCP server that EL10 ships instead.
+* :pupmod:`simp/mate`
+* :pupmod:`simp/vnc`: EL10 does not ship TigerVNC.
+* :pupmod:`simp/x2go`
+
+.. todo::
+
+   Say whether an EL10 host can be a SIMP server.  A SIMP server needs a DHCP
+   server for PXE installs, and EL10 has only Kea, which SIMP cannot manage
+   yet (simp/pupmod-simp-dhcp#143).  Unless Kea support is in the release,
+   EL10 is supported only for managed systems, and ``simp config`` and
+   ``simp bootstrap`` refuse to set up an EL10 SIMP server.
+
+AlmaLinux and Rocky Linux support
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+This release adds support for AlmaLinux and Rocky Linux 8, 9 and 10, alongside
+Red Hat Enterprise Linux and Oracle Linux.
+
+EL7 support has been removed
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+EL7 reached the end of its maintenance on 2024-06-30, and is no longer
+supported by SIMP CE.  No module in this release supports EL7, so catalogs for
+EL7 systems may fail to compile.
+
+If you require further support for EL7 systems, consider purchasing commercial
+support.
+
+CentOS Linux 8 and CentOS Stream 8 support has been removed
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+CentOS Linux 8 reached its end of life on 2021-12-31, and CentOS Stream 8 on
+2024-05-31.  Neither is supported by this release.  Move these systems to
+another EL8 distribution, or to a supported major release.
+
+CentOS Stream 9 and 10 are supported.
 
 .. _changelog-7.0.0-breaking-changes:
 
