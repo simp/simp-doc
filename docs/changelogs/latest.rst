@@ -803,6 +803,29 @@ Security Announcements
 
    Add the rest of the security announcements.
 
+.. _changelog-7.0.0-rsync-anonymous:
+
+rsync shares without users allowed anonymous access
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+In :pupmod:`simp/rsync` before 8.1.1, an ``rsync::server::section`` that set
+only ``user_pass``, or set an empty ``auth_users``, became an anonymous share.
+Clients of such a share must now send credentials, and a share with an empty
+``auth_users`` rejects every connection.
+
+SSH idle sessions were not closed
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The ``simp:defaults`` profile of :pupmod:`simp/ssh` before 11.0.1 set
+``ClientAliveCountMax`` to ``0``, which turns off idle-session termination, so
+its 600-second ``ClientAliveInterval`` never closed a session.  It now sets
+``ClientAliveCountMax`` to ``1``.
+
+CVE-2016-2183 in FIPS mode
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/simplib` 5.0.1 fixes :cve:`CVE-2016-2183` (SWEET32) in FIPS mode.
+
 The ISO kickstarts no longer set published passwords
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -911,9 +934,41 @@ Replaced Puppet Modules
 Fixed Bugs
 ----------
 
+.. contents::
+  :depth: 2
+  :local:
+
 .. todo::
 
-   List the fixed bugs.
+   List the rest of the fixed bugs.
+
+pupmod-simp-auditd
+^^^^^^^^^^^^^^^^^^
+
+* Changed audit rules are loaded when the kernel is already enforcing
+  auditing.  Since 9.0.0, ``auditd::warn_if_reboot_required`` replaced loading
+  them, so a changed rule took effect only after the next reboot (11.3.1).
+
+pupmod-simp-clamav
+^^^^^^^^^^^^^^^^^^
+
+* ``clamav::enable_freshclam`` installs :package:`clamav-freshclam` and runs
+  its service.  The daily cron job called a :program:`freshclam` program that
+  the :package:`clamav` package does not ship, so the virus signatures were
+  never updated (7.2.0).
+
+pupmod-simp-rsync
+^^^^^^^^^^^^^^^^^
+
+* See :ref:`changelog-7.0.0-rsync-anonymous` (8.1.1).
+
+pupmod-simp-sssd
+^^^^^^^^^^^^^^^^
+
+* On EL10, where the SSSD back end runs as the ``sssd`` user, StartTLS to the
+  LDAP server failed, because that user could not read the copied private
+  key.  The new ``sssd::app_pki_group`` parameter sets the key's group, and
+  defaults to ``sssd`` on EL10 (10.2.0).
 
 New Features
 ------------
