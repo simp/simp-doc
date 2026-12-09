@@ -16,12 +16,72 @@ SIMP Community Edition (CE) 7.0.0
   PageBreak
 
 
+.. _changelog-7.0.0-os-compatibility:
+
 OS compatibility
 ----------------
 
+.. contents::
+  :depth: 2
+  :local:
+
+This release supports the following operating systems on x86_64:
+
+* AlmaLinux 8, 9 and 10
+* CentOS Stream 9 and 10
+* Oracle Linux 8, 9 and 10
+* Red Hat Enterprise Linux 8, 9 and 10
+* Rocky Linux 8, 9 and 10
+
 .. todo::
 
-   List the OS releases this release is known to work with.
+   List the OS point releases this release is known to work with.
+
+EL9 and EL10 support
+^^^^^^^^^^^^^^^^^^^^
+
+This release adds support for EL9 and EL10.
+
+A few modules do not support EL10 yet:
+
+* :pupmod:`simp/dhcp`: EL10 does not ship the ISC DHCP server, and the module
+  cannot manage Kea, the DHCP server that EL10 ships instead.
+* :pupmod:`simp/mate`
+* :pupmod:`simp/vnc`: EL10 does not ship TigerVNC.
+* :pupmod:`simp/x2go`
+
+.. todo::
+
+   Say whether an EL10 host can be a SIMP server.  A SIMP server needs a DHCP
+   server for PXE installs, and EL10 has only Kea, which SIMP cannot manage
+   yet (simp/pupmod-simp-dhcp#143).  Unless Kea support is in the release,
+   EL10 is supported only for managed systems, and ``simp config`` and
+   ``simp bootstrap`` refuse to set up an EL10 SIMP server.
+
+AlmaLinux and Rocky Linux support
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+This release adds support for AlmaLinux and Rocky Linux 8, 9 and 10, alongside
+Red Hat Enterprise Linux and Oracle Linux.
+
+EL7 support has been removed
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+EL7 reached the end of its maintenance on 2024-06-30, and is no longer
+supported by SIMP CE.  No module in this release supports EL7, so catalogs for
+EL7 systems may fail to compile.
+
+If you require further support for EL7 systems, consider purchasing commercial
+support.
+
+CentOS Linux 8 and CentOS Stream 8 support has been removed
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+CentOS Linux 8 reached its end of life on 2021-12-31, and CentOS Stream 8 on
+2024-05-31.  Neither is supported by this release.  Move these systems to
+another EL8 distribution, or to a supported major release.
+
+CentOS Stream 9 and 10 are supported.
 
 .. _changelog-7.0.0-breaking-changes:
 
@@ -35,6 +95,217 @@ Breaking Changes
 .. todo::
 
    Add the remaining breaking changes.
+
+.. _changelog-7.0.0-openvox:
+
+SIMP runs on OpenVox instead of Puppet
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+SIMP 6.6.0 ran on Puppet 6 or 7.  This release runs on :term:`OpenVox` 9, the
+community fork of Puppet maintained by Vox Pupuli.  The modules in this
+release support OpenVox 8 and 9, and no longer support Puppet 6 or 7.
+
+OpenVox ships its own packages, from its own repository at
+https://yum.voxpupuli.org.  The Puppet repositories, including the ones that
+earlier SIMP release RPMs set up, carry packages that conflict with them, so
+disable those repositories before installing the OpenVox packages.  See
+:ref:`changelog-7.0.0-rpm-updates` for the package names.
+
+The commands, paths and service names do not change.  For example, the agent
+is still :program:`puppet`, under :file:`/opt/puppetlabs`, and the server's
+service is still ``puppetserver``.
+
+OpenVox 8 and later include the changes that Puppet 8 made, which affect
+manifests and Hiera data written for Puppet 6 or 7.  See `Upgrading from
+Puppet 7 to Puppet 8`_ for the full list.  Among them:
+
+* Agents no longer send the legacy facts, such as ``fqdn``, ``hostname``,
+  ``domain`` and ``operatingsystem``.  Use the structured facts instead, such
+  as ``networking.fqdn`` and ``os.name``.  Check your :file:`hiera.yaml`, Hiera
+  data and :file:`site.pp`: a Hiera path that interpolates a legacy fact, such
+  as ``hosts/%{::fqdn}.yaml``, no longer matches any file.  The
+  :file:`hiera.yaml` and :file:`site.pp` in the SIMP environment skeleton use
+  the structured facts.
+* ``strict_variables`` is on and ``strict`` is ``error`` by default, so a
+  manifest that reads an unknown variable, or does something that Puppet 7
+  only warned about, fails to compile.
+* The agent runs Ruby 4.0, and the server runs JRuby 10.  Check your own
+  custom facts, functions, types and providers.
+
+.. todo::
+
+   Link to the upgrade guide for moving a SIMP 6.6.0 server and its agents to
+   OpenVox 9 (simp/simp-doc#509).
+
+.. _changelog-7.0.0-compliance-engine:
+
+The Compliance Engine replaces simp/compliance_markup
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/compliance_markup` has been removed from the release.  Its
+:term:`Hiera backend` is replaced by the one in :pupmod:`simp/compliance_engine`,
+which reads the same compliance profile data and enforces it in the same way,
+through :term:`automatic parameter lookup`.  The ``simp`` package requires
+:package:`pupmod-simp-compliance_engine`.
+
+Upgrading the SIMP packages does not change the :file:`hiera.yaml`, Hiera data
+or :file:`site.pp` of an existing environment.  Make these changes to it:
+
+* Remove the :package:`pupmod-simp-compliance_markup` package before you
+  upgrade.  Its release in SIMP 6.6.0 requires older versions of
+  :pupmod:`simp/simplib` and :pupmod:`puppetlabs/stdlib` than this release
+  ships, and the ``simp`` package does not remove it.
+
+* In :file:`hiera.yaml`, add a hierarchy level that uses the new backend.  If
+  the environment already has a ``compliance_markup::enforcement`` level,
+  replace it:
+
+  .. code-block:: yaml
+
+     - name: SIMP Compliance Engine
+       lookup_key: compliance_engine::enforcement
+
+  The SIMP environment skeleton puts this level last, so that any data set
+  above it overrides the profiles.
+
+* Rename the Hiera keys that configure the backend:
+
+  +----------------------------------------------------+----------------------------------------------+
+  | simp/compliance_markup                             | simp/compliance_engine                       |
+  +====================================================+==============================================+
+  | ``compliance_markup::enforcement``                 | ``compliance_engine::enforcement``           |
+  +----------------------------------------------------+----------------------------------------------+
+  | ``compliance_markup::compliance_map``              | ``compliance_engine::compliance_map``        |
+  +----------------------------------------------------+----------------------------------------------+
+  | ``compliance_markup::enforcement_tolerance_level`` | ``compliance_engine::enforcement_tolerance`` |
+  +----------------------------------------------------+----------------------------------------------+
+
+  To keep reading the old keys while you move, set the
+  ``compliance_markup_compatibility`` option on the hierarchy level.  The
+  backend then merges the old keys with the new ones:
+
+  .. code-block:: yaml
+
+     - name: SIMP Compliance Engine
+       lookup_key: compliance_engine::enforcement
+       options:
+         compliance_markup_compatibility: true
+
+* Remove ``include compliance_markup``, and the ``$compliance_profile``
+  variable, from :file:`site.pp`.  The :file:`site.pp` in earlier SIMP
+  environment skeletons includes the class, which writes compliance
+  reports.  :pupmod:`simp/compliance_engine` is only a
+  Hiera backend: it has no class, and does not write compliance reports, so
+  the ``compliance_markup`` class parameters, such as
+  ``compliance_markup::report_types``, have no replacement.
+
+When ``compliance_engine::enforcement`` lists more than one profile and two of
+them set the same key, the first profile listed wins for scalar values.
+
+Compliance profiles
+~~~~~~~~~~~~~~~~~~~
+
+The ``disa_stig`` and ``nist_800_53:rev4`` profiles, which
+:pupmod:`simp/compliance_markup` and the SIMP modules shipped, have been
+removed.  A profile name that no module defines is logged as an error and
+ignored, so remove these names from ``compliance_engine::enforcement``.
+
+* DISA STIG profiles for Red Hat Enterprise Linux 8, 9 and 10 and Oracle Linux
+  8 and 9 are in the ``sicura/simp_enterprise_el_disa`` module
+  (:package:`pupmod-sicura-simp_enterprise_el_disa`), which the
+  :package:`simp-extras` package installs.  Its profiles are named after the STIG's mission
+  assurance category (MAC) and confidentiality level, from
+  ``disa:mac-1:classified`` to ``disa:mac-3:public``.
+* There is no NIST 800-53 profile in this release.
+
+.. _changelog-7.0.0-simp-defaults:
+
+Reduced blast radius and the simp:defaults profile
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+In SIMP 6.6.0, including one of the modules below applied SIMP's settings to
+the system: it replaced whole configuration files, managed services, and
+purged directories, so that one ``include`` could change much more than the
+person who wrote it intended.  To reduce that blast radius, these modules now
+only install their packages when they are included without parameters:
+
++---------------------------+-----------------------------------------------+
+| Module                    | Changed in                                    |
++===========================+===============================================+
+| :pupmod:`simp/aide`       | 9.0.0                                         |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/auditd`     | 11.0.0                                        |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/dconf`      | 3.0.0                                         |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/libreswan`  | 5.0.0                                         |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/pupmod`     | 13.0.0                                        |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/rsyslog`    | 11.0.0                                        |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/simp`       | 10.0.0, for ``simp::kmod_blacklist``, and     |
+|                           | 11.0.0, for ``simp::sysctl``.  Both now       |
+|                           | manage nothing when included.                 |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/ssh`        | 9.0.0                                         |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/sssd`       | 11.0.0                                        |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/sudo`       | 7.0.0                                         |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/useradd`    | 4.0.0                                         |
++---------------------------+-----------------------------------------------+
+
+Everything else they did is now controlled by parameters.  Most of those
+parameters default to ``undef``, which leaves the setting alone, and many of
+the modules now edit configuration files one setting at a time, instead of
+replacing the whole file.
+
+Each of these modules ships a ``simp:defaults`` compliance profile, which sets
+the parameters to restore the module's previous behavior.  Enforce it with the
+Compliance Engine (see :ref:`changelog-7.0.0-compliance-engine`):
+
+.. code-block:: yaml
+
+   compliance_engine::enforcement:
+     - simp:defaults
+
+The ``simp``, ``simp_lite`` and ``poss`` scenarios in the SIMP environment
+skeleton enforce ``simp:defaults``, so new environments keep the SIMP
+behavior.  To enforce a DISA STIG profile as well, list it before
+``simp:defaults``, so that its settings win:
+
+.. code-block:: yaml
+
+   compliance_engine::enforcement:
+     - disa:mac-1:classified
+     - simp:defaults
+
+.. IMPORTANT::
+
+   Upgrading does not add ``simp:defaults`` to an existing environment.  Add
+   the Compliance Engine level to its :file:`hiera.yaml` and enforce
+   ``simp:defaults`` before you deploy these modules to it.  Otherwise, the
+   modules stop managing most of what they managed before, and some of them
+   remove files and settings that earlier releases wrote.  For example,
+   :pupmod:`simp/simp` removes the ``prevent_core`` rule from
+   :file:`/etc/security/limits.conf`, and no longer blacklists the kernel
+   modules that the SCAP Security Guide lists.
+
+``simp:defaults`` does not always reproduce the earlier behavior exactly.
+Read the CHANGELOG of each module above for the details before you upgrade.
+
+.. todo::
+
+   Add simp/krb5 9.0.0 to the table if it is in the release.
+
+.. todo::
+
+   In simp/ssh and simp/libreswan, ``simp:defaults`` turns on the firewall
+   rules regardless of ``simp_options::firewall`` until
+   simp/pupmod-simp-ssh#267 and simp/pupmod-simp-libreswan#165 are released.
+   Describe the result here, or remove this todo once they are.
 
 The selinux_login type moved to simp/vox_selinux
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -210,12 +481,32 @@ Security Announcements
 
    Add the security announcements.
 
+.. _changelog-7.0.0-rpm-updates:
+
 RPM Updates
 -----------
 
+OpenVox RPMs
+^^^^^^^^^^^^
+
+The OpenVox packages replace the Puppet packages:
+
++-----------------------------+-------------------------------+
+| Puppet package              | OpenVox package               |
++=============================+===============================+
+| :package:`puppet-agent`     | :package:`openvox-agent`      |
++-----------------------------+-------------------------------+
+| :package:`puppetserver`     | :package:`openvox-server`     |
++-----------------------------+-------------------------------+
+| :package:`puppetdb`         | :package:`openvoxdb`          |
++-----------------------------+-------------------------------+
+| :package:`puppetdb-termini` | :package:`openvoxdb-termini`  |
++-----------------------------+-------------------------------+
+
 .. todo::
 
-   Add the RPM updates.
+   Add the OpenVox package versions this release was tested with, and the
+   rest of the RPM updates.
 
 Removed Puppet Modules
 ----------------------
@@ -229,7 +520,13 @@ Replaced Puppet Modules
 
 .. todo::
 
-   List the replaced modules and their replacements.
+   List the rest of the replaced modules and their replacements.
+
++----------------------------------+----------------------------------+
+| Original                         | Replacement                      |
++==================================+==================================+
+| :pupmod:`simp/compliance_markup` | :pupmod:`simp/compliance_engine` |
++----------------------------------+----------------------------------+
 
 .. _changelog-7.0.0-fixed-bugs:
 
@@ -254,4 +551,14 @@ Known Bugs and Limitations
 
    List the known bugs and limitations.
 
+simp/pupmod's OpenVox release package defaults to OpenVox 8
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``pupmod::master::install::version`` defaults to ``8``.  If you set
+``pupmod::master::install::install_release_package: true`` on a server that
+runs OpenVox 9, also set ``pupmod::master::install::version: 9``.  Otherwise,
+:pupmod:`simp/pupmod` adds the OpenVox 8 repository next to the OpenVox 9
+one.
+
+.. _Upgrading from Puppet 7 to Puppet 8: https://www.puppet.com/docs/puppet/8/upgrading-from-puppet7.html
 .. _retirement tracking issue: https://github.com/simp/pupmod-simp-selinux/issues/170
