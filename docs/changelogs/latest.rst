@@ -461,6 +461,30 @@ The ``simp`` scenario in the SIMP environment skeleton sets
 ``simp_options::firewall: true``, and the ``simp_lite`` and ``poss`` scenarios
 set it to ``false``.
 
+.. _changelog-7.0.0-pxe:
+
+PXE installs take FIPS mode and the kickstart from installer options
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The SIMP kickstarts no longer turn on FIPS mode themselves.  The installer
+does it, from the ``fips=1`` or ``fips=0`` option on its command line, and the
+kickstarts stop the install when neither is given.
+
+:pupmod:`simp/tftpboot` 9.0.0 changes the PXE boot entries to match:
+
+* The ``fips`` parameter of ``tftpboot::linux_model`` and
+  ``tftpboot::linux_model_efi`` defaults to ``simp_options::fips``, so on a
+  SIMP server with ``simp_options::fips: true``, systems PXE booted from a model
+  that does not set ``fips`` are installed in FIPS mode.  Set ``fips => false``
+  on a model to keep the old behavior.
+* The boot entries pass the kickstart location as ``inst.ks=`` instead of
+  ``ks=``, which EL9 and EL10 ignore.  Add the ``inst.`` prefix to any other
+  installer options in a model's ``extra`` parameter, such as ``repo=``,
+  ``ksdevice=`` and ``stage2=``.  The module logs a warning when it finds one
+  without the prefix.
+* The ``legacy_grub`` parameter of ``tftpboot::linux_model_efi`` and
+  ``tftpboot::assign_host_efi`` has been removed.
+
 The selinux_login type moved to simp/vox_selinux
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -628,12 +652,52 @@ Significant Updates
 
    Add the significant updates.
 
+.. _changelog-7.0.0-kickstarts:
+
+Kickstarts and ISOs for EL8, EL9 and EL10
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+This release has new network kickstarts for EL8, EL9 and EL10.  The client
+kickstart installs :package:`openvox-agent` and runs the SIMP client bootstrap,
+and a new server kickstart installs :package:`openvox-server`, and the SIMP
+packages when the yum server has a SIMP repository.  They detect Red Hat
+Enterprise Linux, AlmaLinux, Rocky Linux, Oracle Linux and CentOS media.
+
+The SIMP ISOs install OpenVox, and there is now an EL9 ISO alongside the EL8
+one.
+
+.. todo::
+
+   Say whether there is an EL10 ISO (simp/rubygem-simp-rake-helpers#287).
+
+:program:`unpack_dvd`, in :package:`simp-utils` 6.10.0, unpacks AlmaLinux,
+Rocky Linux and Oracle Linux media, under the directories named after their
+OS names (:file:`AlmaLinux`, :file:`Rocky` and :file:`OracleLinux`).  It reads
+ISOs with :program:`xorriso`, and falls back to :program:`isoinfo`, which EL9
+and later ship only in EPEL.
+
 Security Announcements
 ----------------------
 
 .. todo::
 
-   Add the security announcements.
+   Add the rest of the security announcements.
+
+The ISO kickstarts no longer set published passwords
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The kickstarts on earlier SIMP ISOs set the same password hashes on every
+install: one for ``root``, one for the ``simp`` user, who is in the ``wheel``
+group, and a GRUB password whose plain text is published.  Anyone at the
+console could use the GRUB password to edit a boot entry and get a root shell.
+
+In this release, the ISO kickstarts lock ``root``, and ask for the ``simp``
+password and a GRUB password at the end of the install.
+
+Earlier releases made you change the ``root`` and ``simp`` passwords at the
+first login, but not the GRUB password.  If you installed from an earlier SIMP
+ISO, set a new GRUB password on those systems.
+
 
 .. _changelog-7.0.0-rpm-updates:
 
@@ -744,6 +808,12 @@ Known Bugs and Limitations
 .. todo::
 
    List the known bugs and limitations.
+
+ISO installs cannot run unattended
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The ISO kickstarts ask for the ``simp`` password and the GRUB password at the
+end of the install, so an ISO install needs someone at the console.
 
 simp/pupmod's OpenVox release package defaults to OpenVox 8
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
