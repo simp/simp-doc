@@ -118,6 +118,27 @@ instead:
 ``selinux::mode`` accepts ``targeted`` and ``mls``.  The ``minimum`` policy
 type that ``vox_selinux::type`` accepts has no equivalent.
 
+Enabling SELinux on a disabled host boots in permissive mode first
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A host that boots with SELinux disabled (``selinux=0`` on the kernel command
+line, or ``SELINUX=disabled`` in :file:`/etc/selinux/config`) has an unlabeled
+filesystem.  Earlier :pupmod:`simp/selinux` releases set such a host to boot
+straight into enforcing mode, and with ``selinux::kernel_enforce`` the host
+stopped early in boot, because systemd could not start.
+
+When SELinux is disabled and ``selinux::ensure`` enables it,
+:pupmod:`simp/selinux` 5.0.0 now:
+
+#. sets the host to boot in permissive mode (``SELINUX=permissive``, and
+   ``enforcing=0`` when ``selinux::kernel_enforce`` is set) and requests a
+   relabel, whatever ``selinux::autorelabel`` is set to;
+#. switches the host to enforcing on the first Puppet run after it boots with
+   SELinux enabled.
+
+Enabling SELinux therefore takes a reboot and another Puppet run before the
+host enforces.
+
 .. _changelog-7.0.0-deprecation-notices:
 
 Deprecation Notices
