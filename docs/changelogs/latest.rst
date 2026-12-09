@@ -45,13 +45,9 @@ provider, and requires :pupmod:`simp/vox_selinux` 6.0.0 or later.
 type, with different properties, so earlier :pupmod:`simp/selinux` releases
 cannot be used with them.
 
-If you set ``simp::admin::set_selinux_login``, use the :pupmod:`simp/simp`
-release that ships with this release.  Earlier :pupmod:`simp/simp` releases
-declare the removed ``selinux_login`` type.
-
-.. todo::
-
-   Name the simp/simp release that declares vox_selinux::login.
+If you set ``simp::admin::set_selinux_login``, use :pupmod:`simp/simp`
+12.1.0 or later, which declares ``vox_selinux::login`` instead.  Earlier
+:pupmod:`simp/simp` releases declare the removed ``selinux_login`` type.
 
 If you declare ``selinux_login`` resources directly, declare
 ``vox_selinux::login`` instead:
