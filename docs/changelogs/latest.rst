@@ -361,6 +361,74 @@ To move an existing environment:
 Upgrading does not remove :program:`haveged` from systems where it was
 installed.
 
+.. _changelog-7.0.0-ntp-servers:
+
+simp_options::ntpd::servers is now simp_options::ntp::servers
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/ntpd` has been removed, because EL8 and later ship only
+:program:`chronyd`.  :pupmod:`simp/simp_options` 3.0.0 removes the
+``simp_options::ntpd`` class, so rename ``simp_options::ntpd::servers`` to
+``simp_options::ntp::servers`` in your Hiera data.
+
+:pupmod:`puppet/chrony` and the SIMP client kickstart read the new key.  If you
+do not rename it, kickstarted clients skip their initial time sync, and clock
+skew can then break certificate validation while they bootstrap.
+
+.. _changelog-7.0.0-tcpwrappers:
+
+TCP Wrappers and xinetd support has been removed
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+TCP Wrappers does not exist on EL8 or later, and EL9 and EL10 do not ship
+:program:`xinetd`, so :pupmod:`simp/tcpwrappers` and :pupmod:`simp/xinetd` have
+been removed, along with the parameters that used them.  Remove these keys from
+your Hiera data:
+
+* ``simp_options::tcpwrappers``
+* ``nfs::tcpwrappers`` and ``nfs::manage_tcpwrappers``
+* ``rsyslog::server::enable_tcpwrappers``
+* ``simp_snmpd::tcpwrappers``
+* ``ssh::server::conf::tcpwrappers``
+* ``stunnel::connection::tcpwrappers`` and ``stunnel::instance::tcpwrappers``
+* ``vsftpd::tcpwrappers``
+
+:pupmod:`simp/vnc` 9.0.0 runs each VNC session from a systemd socket instead of
+an :program:`xinetd` service, and no longer manages
+:file:`/etc/xinetd.d/<name>`.  Remove those entries, and reload
+:program:`xinetd`, before you upgrade, or the sockets cannot bind their ports.
+
+.. _changelog-7.0.0-nm:
+
+simp/network is replaced by simp/nm
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/network` wrote :program:`ifcfg` files, which EL10 no longer
+supports, and has been removed.  :pupmod:`simp/nm`, which manages
+NetworkManager keyfiles, replaces it.  :pupmod:`simp/nm` is a copy of
+``lsst/nm``, and keeps its ``nm`` class and ``nm::connection`` defined type,
+so its interface is not the same as :pupmod:`simp/network`'s.  Move any
+``network::*`` resources and Hiera data to ``nm::connection``.
+
+.. todo::
+
+   ``simp config`` in rubygem-simp-cli 8.0.0 still applies ``network::eth``
+   when it sets up the network interface (simp/rubygem-simp-cli#223).  Say
+   what to do if that is not fixed before the release.
+
+.. _changelog-7.0.0-sudosh:
+
+sudosh is no longer a supported logged shell
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/sudosh` has been removed, and ``simp::admin::logged_shell`` no
+longer accepts ``sudosh``.  :pupmod:`simp/tlog` is the only supported logged
+shell.  Remove any ``simp::admin::logged_shell: sudosh`` setting from your
+Hiera data.
+
+The ``simp_options::clamav`` key has also been removed.  To manage ClamAV,
+include the ``clamav`` class.
+
 The selinux_login type moved to simp/vox_selinux
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -565,22 +633,62 @@ The OpenVox packages replace the Puppet packages:
 Removed Puppet Modules
 ----------------------
 
-.. todo::
+The following modules were removed from the release, and have no replacement
+in it.  Modules that were replaced are listed under
+:ref:`changelog-7.0.0-replaced-modules`.
 
-   List the removed modules.
++---------------------------------+------------------------------------------------------------+
+| Module                          | Notes                                                      |
++=================================+============================================================+
+| :pupmod:`simp/chkrootkit`       |                                                            |
++---------------------------------+------------------------------------------------------------+
+| :pupmod:`simp/hirs_provisioner` |                                                            |
++---------------------------------+------------------------------------------------------------+
+| :pupmod:`simp/incron`           |                                                            |
++---------------------------------+------------------------------------------------------------+
+| :pupmod:`simp/rkhunter`         |                                                            |
++---------------------------------+------------------------------------------------------------+
+| ``simp/rsync_data_pre64``       |                                                            |
++---------------------------------+------------------------------------------------------------+
+| :pupmod:`simp/simp_ipa`         |                                                            |
++---------------------------------+------------------------------------------------------------+
+| :pupmod:`simp/tcpwrappers`      | See :ref:`changelog-7.0.0-tcpwrappers`                     |
++---------------------------------+------------------------------------------------------------+
+| :pupmod:`simp/tpm`              | For TPM 1.2.  :pupmod:`simp/tpm2` is still in the release. |
++---------------------------------+------------------------------------------------------------+
+| :pupmod:`simp/xinetd`           | See :ref:`changelog-7.0.0-tcpwrappers`                     |
++---------------------------------+------------------------------------------------------------+
+| :pupmod:`puppetlabs/translate`  |                                                            |
++---------------------------------+------------------------------------------------------------+
+| :pupmod:`treydock/kdump`        |                                                            |
++---------------------------------+------------------------------------------------------------+
+
+.. _changelog-7.0.0-replaced-modules:
 
 Replaced Puppet Modules
 -----------------------
 
-.. todo::
-
-   List the rest of the replaced modules and their replacements.
-
-+----------------------------------+----------------------------------+
-| Original                         | Replacement                      |
-+==================================+==================================+
-| :pupmod:`simp/compliance_markup` | :pupmod:`simp/compliance_engine` |
-+----------------------------------+----------------------------------+
++------------------------------------+---------------------------------------------------------------------------------+
+| Original                           | Replacement                                                                     |
++====================================+=================================================================================+
+| :pupmod:`simp/compliance_markup`   | :pupmod:`simp/compliance_engine` (see :ref:`changelog-7.0.0-compliance-engine`) |
++------------------------------------+---------------------------------------------------------------------------------+
+| :pupmod:`simp/haveged`             | :pupmod:`simp/rngd` (see :ref:`changelog-7.0.0-rngd`)                           |
++------------------------------------+---------------------------------------------------------------------------------+
+| :pupmod:`simp/network`             | :pupmod:`simp/nm` (see :ref:`changelog-7.0.0-nm`)                               |
++------------------------------------+---------------------------------------------------------------------------------+
+| :pupmod:`simp/ntpd`                | :pupmod:`puppet/chrony` (see :ref:`changelog-7.0.0-ntp-servers`)                |
++------------------------------------+---------------------------------------------------------------------------------+
+| :pupmod:`simp/simp_openldap`       | :pupmod:`simp/simp_ds389`                                                       |
++------------------------------------+---------------------------------------------------------------------------------+
+| :pupmod:`simp/sudosh`              | :pupmod:`simp/tlog` (see :ref:`changelog-7.0.0-sudosh`)                         |
++------------------------------------+---------------------------------------------------------------------------------+
+| ``herculesteam/augeasproviders_*`` | ``puppet/augeasproviders_*``                                                    |
++------------------------------------+---------------------------------------------------------------------------------+
+| :pupmod:`onyxpoint/gpasswd`        | :pupmod:`simp/gpasswd`                                                          |
++------------------------------------+---------------------------------------------------------------------------------+
+| :pupmod:`trlinkin/nsswitch`        | :pupmod:`puppet/nsswitch`                                                       |
++------------------------------------+---------------------------------------------------------------------------------+
 
 .. _changelog-7.0.0-fixed-bugs:
 
