@@ -139,6 +139,12 @@ When SELinux is disabled and ``selinux::ensure`` enables it,
 Enabling SELinux therefore takes a reboot and another Puppet run before the
 host enforces.
 
+Facter reports SELinux disabled in most image builds and containers, so images
+built with :pupmod:`simp/selinux` also get ``SELINUX=permissive`` and
+:file:`/.autorelabel`.  If your image tooling labels the filesystem itself, set
+``selinux::permissive_first_boot`` to ``false`` to write the target state
+directly.
+
 .. _changelog-7.0.0-deprecation-notices:
 
 Deprecation Notices
