@@ -485,6 +485,96 @@ kickstarts stop the install when neither is given.
 * The ``legacy_grub`` parameter of ``tftpboot::linux_model_efi`` and
   ``tftpboot::assign_host_efi`` has been removed.
 
+.. _changelog-7.0.0-module-changes:
+
+Other module changes that need action
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+These changes are not covered by ``simp:defaults``.  Each module's CHANGELOG
+has the full list of its changes.
+
+:pupmod:`simp/cron` 2.0.0
+  :file:`/etc/cron.deny` is no longer removed.  Set
+  ``cron::cron_deny_ensure: absent`` to keep removing it.
+
+:pupmod:`simp/nfs` 9.0.0
+  Removes ``nfs::minimum_os_version``, ``nfs::manage_sysconfig_nfs``,
+  ``nfs::custom_daemon_args``, ``nfs::apply_selinux_hotfix`` and the
+  ``nfs::selinux_hotfix`` class.  Set daemon options in :file:`/etc/nfs.conf`
+  with ``nfs::custom_nfs_conf_opts`` instead.
+
+:pupmod:`simp/pupmod` 13.0.0
+  ``pupmod::ca_server``, ``pupmod::ca_port``, ``pupmod::puppet_server`` and
+  ``pupmod::master::ca_port`` still default to the ``simp_options::puppet::*``
+  keys, but no longer fall back to ``$server``, ``8141`` and
+  ``puppet.<domain>`` when those keys are not set.  If you do not set the
+  ``simp_options::puppet::*`` keys, set these parameters.
+
+:pupmod:`simp/rsyslog` 9.1.0 to 11.0.0
+  * The UDP listener now binds to ``rsyslog::udp_listen_address``, which
+    defaults to ``127.0.0.1``.  On a log server that receives syslog over UDP
+    from other systems, set it, for example to ``0.0.0.0``.
+  * ``rsyslog::enable_tls_logging`` defaults to ``undef``.  When it and a
+    rule's ``use_tls`` are both unset, an existing forwarding rule keeps its
+    TLS setting, and a new one forwards in plain text.  Set one of them
+    wherever logs must be forwarded over TLS.
+  * Rule files are named ``host_name`` instead of ``hostname``, because the
+    EL10 SELinux policy stops :program:`rsyslog` from reading files with
+    ``hostname`` in their names.
+  * The module manages ``LimitNOFILE`` with a systemd drop-in instead of
+    editing the packaged unit file.  Run ``rpm --restore rsyslog`` once on each
+    upgraded system, to clear the changed-file warning on the unit file.
+
+:pupmod:`simp/simp` 8.0.0
+  ``simp::mail_server`` defaults to ``false``, so the SIMP scenarios no
+  longer install Postfix on every system.  Set ``simp::mail_server: true`` to
+  keep it.
+
+:pupmod:`simp/simplib` 5.0.0 and 7.0.0
+  * ``simplib::assert_metadata``, ``simplib::module_metadata::assert`` and
+    ``simplib::assert_optional_dependency`` log a warning by default, instead
+    of failing the catalog.  For example, a catalog for an OS that a module
+    does not support now compiles.
+  * ``Simplib::Hostname`` follows RFC 1123, so values such as ``1.2.3.400``
+    fail to validate.
+  * The ``Pattern`` data types, such as ``Simplib::Hostname``,
+    ``Simplib::Domain`` and ``Simplib::URI``, match the whole string instead
+    of one line, so multi-line values fail to validate.
+
+:pupmod:`simp/ssh` 9.0.0 and 10.0.0
+  * 9.0.0 removes ``ssh::server::conf::fips``,
+    ``ssh::server::conf::enable_fallback_ciphers``,
+    ``ssh::server::conf::fallback_ciphers`` and the ``ssh::server::params``
+    class.  The ``simp:defaults`` profile sets the ciphers, MACs and key
+    exchange algorithms, with separate values on FIPS systems.
+  * On EL9 and later, 10.0.0 writes the server settings to
+    :file:`/etc/ssh/sshd_config.d/00-simp.conf` instead of
+    :file:`/etc/ssh/sshd_config`, so that drop-ins such as
+    :file:`50-redhat.conf` no longer override them.  Use a crypto policy
+    sub-policy to choose algorithms there.
+  * On EL9 and later cloud images, ``simp:defaults`` sets
+    ``PasswordAuthentication yes``, which overrides the ``no`` that
+    :program:`cloud-init` writes.  Set
+    ``ssh::server::conf::passwordauthentication: false`` to keep password
+    authentication off.
+
+:pupmod:`simp/sssd` 10.0.0 to 11.0.0
+  * The LDAP provider's ``ldap_user_cert`` parameter is renamed
+    ``ldap_user_certificate``.
+  * On EL10, the module no longer writes the six options that SSSD 2.10
+    removed: ``config_file_version``, ``reconnection_retries`` and
+    ``enable_files_domain`` in ``[sssd]``, ``reconnection_retries`` in
+    ``[nss]`` and ``[pam]``, and ``ssh_hash_known_hosts`` in ``[ssh]``.
+    Remove them from your EL10 Hiera data.
+  * ``sssd::domains`` is deprecated in favor of ``sssd::domains_entries``, and
+    no longer lists ``LOCAL`` by default.  :program:`simp config` writes
+    ``sssd::domains_entries``.
+
+:pupmod:`simp/svckill` 5.2.2
+  On Red Hat Enterprise Linux, the ``rhsm``, ``rhsm-facts`` and ``rhsmcertd``
+  services are ignored by name, so a ``--^rhsm*`` knockout no longer applies.
+  Use ``--rhsm``, ``--rhsm-facts`` and ``--rhsmcertd`` instead.
+
 The selinux_login type moved to simp/vox_selinux
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
