@@ -96,6 +96,47 @@ Breaking Changes
 
    Add the remaining breaking changes.
 
+.. _changelog-7.0.0-openvox:
+
+SIMP runs on OpenVox instead of Puppet
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+SIMP 6.6.0 ran on Puppet 6 or 7.  This release runs on :term:`OpenVox` 9, the
+community fork of Puppet maintained by Vox Pupuli.  The modules in this
+release support OpenVox 8 and 9, and no longer support Puppet 6 or 7.
+
+OpenVox ships its own packages, from its own repository at
+https://yum.voxpupuli.org.  The Puppet repositories, including the ones that
+earlier SIMP release RPMs set up, carry packages that conflict with them, so
+disable those repositories before installing the OpenVox packages.  See
+:ref:`changelog-7.0.0-rpm-updates` for the package names.
+
+The commands, paths and service names do not change.  For example, the agent
+is still :program:`puppet`, under :file:`/opt/puppetlabs`, and the server's
+service is still ``puppetserver``.
+
+OpenVox 8 and later include the changes that Puppet 8 made, which affect
+manifests and Hiera data written for Puppet 6 or 7.  See `Upgrading from
+Puppet 7 to Puppet 8`_ for the full list.  Among them:
+
+* Agents no longer send the legacy facts, such as ``fqdn``, ``hostname``,
+  ``domain`` and ``operatingsystem``.  Use the structured facts instead, such
+  as ``networking.fqdn`` and ``os.name``.  Check your :file:`hiera.yaml`, Hiera
+  data and :file:`site.pp`: a Hiera path that interpolates a legacy fact, such
+  as ``hosts/%{::fqdn}.yaml``, no longer matches any file.  The
+  :file:`hiera.yaml` and :file:`site.pp` in the SIMP environment skeleton use
+  the structured facts.
+* ``strict_variables`` is on and ``strict`` is ``error`` by default, so a
+  manifest that reads an unknown variable, or does something that Puppet 7
+  only warned about, fails to compile.
+* The agent runs Ruby 4.0, and the server runs JRuby 10.  Check your own
+  custom facts, functions, types and providers.
+
+.. todo::
+
+   Link to the upgrade guide for moving a SIMP 6.6.0 server and its agents to
+   OpenVox 9 (simp/simp-doc#509).
+
 The selinux_login type moved to simp/vox_selinux
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -270,12 +311,32 @@ Security Announcements
 
    Add the security announcements.
 
+.. _changelog-7.0.0-rpm-updates:
+
 RPM Updates
 -----------
 
+OpenVox RPMs
+^^^^^^^^^^^^
+
+The OpenVox packages replace the Puppet packages:
+
++-----------------------------+-------------------------------+
+| Puppet package              | OpenVox package               |
++=============================+===============================+
+| :package:`puppet-agent`     | :package:`openvox-agent`      |
++-----------------------------+-------------------------------+
+| :package:`puppetserver`     | :package:`openvox-server`     |
++-----------------------------+-------------------------------+
+| :package:`puppetdb`         | :package:`openvoxdb`          |
++-----------------------------+-------------------------------+
+| :package:`puppetdb-termini` | :package:`openvoxdb-termini`  |
++-----------------------------+-------------------------------+
+
 .. todo::
 
-   Add the RPM updates.
+   Add the OpenVox package versions this release was tested with, and the
+   rest of the RPM updates.
 
 Removed Puppet Modules
 ----------------------
@@ -314,4 +375,14 @@ Known Bugs and Limitations
 
    List the known bugs and limitations.
 
+simp/pupmod's OpenVox release package defaults to OpenVox 8
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+``pupmod::master::install::version`` defaults to ``8``.  If you set
+``pupmod::master::install::install_release_package: true`` on a server that
+runs OpenVox 9, also set ``pupmod::master::install::version: 9``.  Otherwise,
+:pupmod:`simp/pupmod` adds the OpenVox 8 repository next to the OpenVox 9
+one.
+
+.. _Upgrading from Puppet 7 to Puppet 8: https://www.puppet.com/docs/puppet/8/upgrading-from-puppet7.html
 .. _retirement tracking issue: https://github.com/simp/pupmod-simp-selinux/issues/170
