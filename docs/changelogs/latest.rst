@@ -218,6 +218,95 @@ ignored, so remove these names from ``compliance_engine::enforcement``.
   ``disa:mac-1:classified`` to ``disa:mac-3:public``.
 * There is no NIST 800-53 profile in this release.
 
+.. _changelog-7.0.0-simp-defaults:
+
+Reduced blast radius and the simp:defaults profile
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+In SIMP 6.6.0, including one of the modules below applied SIMP's settings to
+the system: it replaced whole configuration files, managed services, and
+purged directories, so that one ``include`` could change much more than the
+person who wrote it intended.  To reduce that blast radius, these modules now
+only install their packages when they are included without parameters:
+
++---------------------------+-----------------------------------------------+
+| Module                    | Changed in                                    |
++===========================+===============================================+
+| :pupmod:`simp/aide`       | 9.0.0                                         |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/auditd`     | 11.0.0                                        |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/dconf`      | 3.0.0                                         |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/libreswan`  | 5.0.0                                         |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/pupmod`     | 13.0.0                                        |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/rsyslog`    | 11.0.0                                        |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/simp`       | 10.0.0, for ``simp::kmod_blacklist``, and     |
+|                           | 11.0.0, for ``simp::sysctl``.  Both now       |
+|                           | manage nothing when included.                 |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/ssh`        | 9.0.0                                         |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/sssd`       | 11.0.0                                        |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/sudo`       | 7.0.0                                         |
++---------------------------+-----------------------------------------------+
+| :pupmod:`simp/useradd`    | 4.0.0                                         |
++---------------------------+-----------------------------------------------+
+
+Everything else they did is now controlled by parameters.  Most of those
+parameters default to ``undef``, which leaves the setting alone, and many of
+the modules now edit configuration files one setting at a time, instead of
+replacing the whole file.
+
+Each of these modules ships a ``simp:defaults`` compliance profile, which sets
+the parameters to restore the module's previous behavior.  Enforce it with the
+Compliance Engine (see :ref:`changelog-7.0.0-compliance-engine`):
+
+.. code-block:: yaml
+
+   compliance_engine::enforcement:
+     - simp:defaults
+
+The ``simp``, ``simp_lite`` and ``poss`` scenarios in the SIMP environment
+skeleton enforce ``simp:defaults``, so new environments keep the SIMP
+behavior.  To enforce a DISA STIG profile as well, list it before
+``simp:defaults``, so that its settings win:
+
+.. code-block:: yaml
+
+   compliance_engine::enforcement:
+     - disa:mac-1:classified
+     - simp:defaults
+
+.. IMPORTANT::
+
+   Upgrading does not add ``simp:defaults`` to an existing environment.  Add
+   the Compliance Engine level to its :file:`hiera.yaml` and enforce
+   ``simp:defaults`` before you deploy these modules to it.  Otherwise, the
+   modules stop managing most of what they managed before, and some of them
+   remove files and settings that earlier releases wrote.  For example,
+   :pupmod:`simp/simp` removes the ``prevent_core`` rule from
+   :file:`/etc/security/limits.conf`, and no longer blacklists the kernel
+   modules that the SCAP Security Guide lists.
+
+``simp:defaults`` does not always reproduce the earlier behavior exactly.
+Read the CHANGELOG of each module above for the details before you upgrade.
+
+.. todo::
+
+   Add simp/krb5 9.0.0 to the table if it is in the release.
+
+.. todo::
+
+   In simp/ssh and simp/libreswan, ``simp:defaults`` turns on the firewall
+   rules regardless of ``simp_options::firewall`` until
+   simp/pupmod-simp-ssh#267 and simp/pupmod-simp-libreswan#165 are released.
+   Describe the result here, or remove this todo once they are.
+
 The selinux_login type moved to simp/vox_selinux
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
