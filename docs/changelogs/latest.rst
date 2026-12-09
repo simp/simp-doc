@@ -307,6 +307,60 @@ Read the CHANGELOG of each module above for the details before you upgrade.
    simp/pupmod-simp-ssh#267 and simp/pupmod-simp-libreswan#165 are released.
    Describe the result here, or remove this todo once they are.
 
+.. _changelog-7.0.0-rngd:
+
+rngd replaces haveged
+^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/haveged` has been removed from the release.  The new
+:pupmod:`simp/rngd` module, which manages :program:`rngd` from the
+:package:`rng-tools` package, replaces it.  Like the other refactored modules,
+:pupmod:`simp/rngd` only installs the package when it is included without
+parameters; set ``rngd::service_ensure`` and ``rngd::service_enable`` to run the
+service.
+
+Each module that could include :pupmod:`simp/haveged` has a new ``rngd``
+parameter, and its ``haveged`` parameter is deprecated, to be removed in the
+module's next major release:
+
+* ``krb5::rngd``
+* ``libreswan::rngd``
+* ``postfix::server::rngd``
+* ``pupmod::rngd``
+* ``simp_apache::ssl::rngd``
+* ``ssh::client::rngd`` and ``ssh::server::conf::rngd``
+* ``stunnel::rngd`` and ``stunnel::instance::rngd``
+* ``vsftpd::rngd``
+
+The ``simp:defaults`` profiles of :pupmod:`simp/libreswan` and
+:pupmod:`simp/ssh` use :program:`rngd`, and the SIMP environment skeleton's
+scenarios set:
+
+.. code-block:: yaml
+
+   pupmod::rngd: true
+   rngd::service_ensure: running
+   rngd::service_enable: true
+
+To move an existing environment:
+
+* Remove the :package:`pupmod-simp-haveged` package before you upgrade.  Its
+  last release requires older versions of :pupmod:`simp/simplib`,
+  :pupmod:`puppetlabs/stdlib` and :pupmod:`puppet/systemd` than this release
+  ships, so it is likely to block the upgrade, and the ``simp`` package does
+  not remove it.
+* Earlier SIMP environment skeletons set ``simp_options::haveged: true``.
+  While it is set, the modules above, apart from :pupmod:`simp/ssh`, still
+  include ``haveged`` unless their ``rngd`` parameter is ``true``.  The class
+  is no longer installed, so catalogs fail to compile.  Replace the key with
+  ``simp_options::haveged: false`` and the settings above.
+* :pupmod:`simp/krb5` uses :program:`haveged` when ``simp_options::haveged``
+  is not set at all.  Set ``krb5::rngd: true`` wherever you use
+  :pupmod:`simp/krb5`, in new environments too.
+
+Upgrading does not remove :program:`haveged` from systems where it was
+installed.
+
 The selinux_login type moved to simp/vox_selinux
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
