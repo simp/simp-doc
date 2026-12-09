@@ -39,9 +39,19 @@ Breaking Changes
 The selinux_login type moved to simp/vox_selinux
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-:pupmod:`simp/selinux` no longer ships a ``selinux_login`` type and provider.
-:pupmod:`simp/vox_selinux` 6.x ships its own ``selinux_login`` type, with
-different properties, and the two cannot be installed together.
+:pupmod:`simp/selinux` 5.0.0 no longer ships a ``selinux_login`` type and
+provider, and requires :pupmod:`simp/vox_selinux` 6.0.0 or later.
+:pupmod:`simp/vox_selinux` 6.0.0 and later ship their own ``selinux_login``
+type, with different properties, so earlier :pupmod:`simp/selinux` releases
+cannot be used with them.
+
+If you set ``simp::admin::set_selinux_login``, use the :pupmod:`simp/simp`
+release that ships with this release.  Earlier :pupmod:`simp/simp` releases
+declare the removed ``selinux_login`` type.
+
+.. todo::
+
+   Name the simp/simp release that declares vox_selinux::login.
 
 If you declare ``selinux_login`` resources directly, declare
 ``vox_selinux::login`` instead:
@@ -59,12 +69,17 @@ If you declare ``selinux_login`` resources directly, declare
 
 * Use the ``selinux_user`` and ``selinux_mlsrange`` keys.  The old ``seuser``
   and ``mls_range`` keys still work, but log a deprecation warning.
-* An entry that is not ``ensure: absent`` must set ``selinux_user``.
+* An entry that is not ``ensure: absent`` must set ``selinux_user`` (or the
+  deprecated ``seuser``).  An entry that sets only an MLS range, to change an
+  existing mapping, now fails to compile.
+* An entry that sets both spellings of the same key, such as ``seuser`` and
+  ``selinux_user``, or ``mls_range`` and ``selinux_mlsrange``, fails to
+  compile.  Remove the old key when you add the new one.
 * Write MLS ranges in their untranslated form, such as ``s0-s0:c0.c1023``.
   A translated name such as ``SystemLow-SystemHigh`` is reapplied on every
   run.
-* When you change an existing mapping and do not set ``selinux_mlsrange``,
-  the MLS range is reset to the default range of the SELinux user.
+* An entry that does not set ``selinux_mlsrange`` gets the default MLS range
+  of its SELinux user, and replaces the range of an existing mapping.
   Previously, the existing range was kept.
 
 .. code-block:: yaml
@@ -93,7 +108,7 @@ simp/selinux and simp/vox_selinux will be replaced by puppet/selinux
 A future major release of SIMP will remove :pupmod:`simp/selinux` and
 :pupmod:`simp/vox_selinux`, and use :pupmod:`puppet/selinux` instead.
 :pupmod:`simp/vox_selinux` is a renamed copy of :pupmod:`puppet/selinux`.
-You do not need to change anything for this release.
+This deprecation does not require any changes for this release.
 
 Some Hiera keys keep their names but change their meaning, so plan the move
 from this table:
@@ -102,7 +117,9 @@ from this table:
 | simp/selinux or simp/vox_selinux         | puppet/selinux                   |
 +==========================================+==================================+
 | ``selinux::ensure`` (``enforcing``,      | ``selinux::mode``                |
-| ``permissive`` or ``disabled``)          |                                  |
+| ``permissive``, ``disabled``, or         |                                  |
+| ``true``/``false``, which mean           |                                  |
+| ``enforcing``/``disabled``)              |                                  |
 +------------------------------------------+----------------------------------+
 | ``selinux::mode`` (``targeted`` or       | ``selinux::type``                |
 | ``mls``)                                 |                                  |
@@ -111,6 +128,16 @@ from this table:
 +------------------------------------------+----------------------------------+
 | ``vox_selinux::<key>``                   | ``selinux::<key>``               |
 +------------------------------------------+----------------------------------+
+
+``selinux::login`` also takes entries of a different shape than
+``selinux::login_resources``, so you cannot copy entries across unchanged:
+
+* Each entry is keyed by a resource title, not by the login name, and must
+  set ``selinux_login_name`` and ``selinux_user``.
+* Every value must be a string, so the Boolean ``force`` key is rejected.
+  :pupmod:`puppet/selinux` has no equivalent of the ``force`` guard on
+  removing the ``__default__`` and ``root`` mappings, and does not request a
+  relabel when they change.
 
 The `retirement tracking issue`_ lists the :pupmod:`simp/selinux` features
 that :pupmod:`puppet/selinux` does not have yet, and where each one will go.
