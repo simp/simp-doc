@@ -429,6 +429,38 @@ Hiera data.
 The ``simp_options::clamav`` key has also been removed.  To manage ClamAV,
 include the ``clamav`` class.
 
+.. _changelog-7.0.0-firewall:
+
+firewalld is the default firewall backend everywhere
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+SIMP 6.6.0 chose between :program:`firewalld` and :program:`iptables` for each
+system by inspecting it.  In this release, the choice is a setting, and
+:program:`firewalld` is the default:
+
+* :pupmod:`simp/iptables` 9.0.0 selects its backend only from the new
+  ``iptables::backend`` parameter, which is ``firewalld`` or ``iptables`` and
+  defaults to ``firewalld``.  To keep a system on :program:`iptables`, set
+  ``iptables::backend: iptables``.  ``iptables::use_firewalld`` still works,
+  but is deprecated, and the ``iptables::use_firewalld()`` function has been
+  removed.  In :program:`firewalld` mode, the module no longer installs
+  :package:`iptables-services`, which EL10 does not ship.
+* :pupmod:`simp/iptables` 10.0.0: ``iptables::enable`` defaults to ``true``,
+  instead of following ``simp_options::firewall``.  If a system uses the
+  :program:`iptables` backend, sets ``simp_options::firewall: false``, and
+  still includes ``iptables``, set ``iptables::enable: false`` to keep the
+  firewall off.
+* :pupmod:`simp/simp_firewalld` 3.0.0: ``simp_firewalld::enable`` defaults to
+  ``true``, instead of following the ``simplib__firewalls`` fact.  Set it to
+  ``false`` where :program:`firewalld` must not be managed.
+* :pupmod:`simp/simp_options` 3.2.0 sets ``simp_options::firewall: false`` in
+  its module data, so modules that look the key up get ``false`` unless your
+  Hiera data sets it.
+
+The ``simp`` scenario in the SIMP environment skeleton sets
+``simp_options::firewall: true``, and the ``simp_lite`` and ``poss`` scenarios
+set it to ``false``.
+
 The selinux_login type moved to simp/vox_selinux
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
