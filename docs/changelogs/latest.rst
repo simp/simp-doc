@@ -137,6 +137,62 @@ Puppet 7 to Puppet 8`_ for the full list.  Among them:
    Link to the upgrade guide for moving a SIMP 6.6.0 server and its agents to
    OpenVox 9 (simp/simp-doc#509).
 
+.. _changelog-7.0.0-compliance-engine:
+
+The Compliance Engine replaces simp/compliance_markup
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/compliance_markup` has been removed from the release.  Its
+:term:`Hiera backend` is replaced by the one in :pupmod:`simp/compliance_engine`,
+which reads the same compliance profile data and enforces it in the same way,
+through :term:`automatic parameter lookup`.  The ``simp`` package requires
+:package:`pupmod-simp-compliance_engine`.
+
+Upgrading the SIMP packages does not change the :file:`hiera.yaml`, Hiera data
+or :file:`site.pp` of an existing environment.
+:ref:`upgrade-7.0.0-compliance-engine` in
+:ref:`ug-version-specific-upgrade-instructions` lists the changes to make to
+it.  In addition:
+
+* Remove the :package:`pupmod-simp-compliance_markup` package before you
+  upgrade.  Its release in SIMP 6.6.0 requires older versions of
+  :pupmod:`simp/simplib` and :pupmod:`puppetlabs/stdlib` than this release
+  ships, and the ``simp`` package does not remove it.
+
+* Rename ``compliance_markup::compliance_map``, if you set it, to
+  ``compliance_engine::compliance_map``.
+
+  To keep reading the old ``compliance_markup::*`` keys while you move, set
+  the ``compliance_markup_compatibility`` option on the hierarchy level.  The
+  backend then merges the old keys with the new ones:
+
+  .. code-block:: yaml
+
+     - name: SIMP Compliance Engine
+       lookup_key: compliance_engine::enforcement
+       options:
+         compliance_markup_compatibility: true
+
+* :pupmod:`simp/compliance_engine` is only a Hiera backend: it has no class,
+  and does not write compliance reports, so the ``compliance_markup`` class
+  parameters, such as ``compliance_markup::report_types``, have no
+  replacement.
+
+Compliance profiles
+~~~~~~~~~~~~~~~~~~~
+
+The ``disa_stig`` and ``nist_800_53:rev4`` profiles, which
+:pupmod:`simp/compliance_markup` and the SIMP modules shipped, have been
+removed.  A profile name that no module defines is logged as an error and
+ignored, so remove these names from ``compliance_engine::enforcement``.
+
+* DISA STIG profiles for Red Hat Enterprise Linux 8, 9 and 10 and Oracle Linux
+  8 and 9 are in the ``sicura/simp_enterprise_el_disa`` module
+  (:package:`pupmod-sicura-simp_enterprise_el_disa`), which the
+  :package:`simp-extras` package installs.
+  :ref:`upgrade-7.0.0-compliance-engine` lists their names.
+* There is no NIST 800-53 profile in this release.
+
 The selinux_login type moved to simp/vox_selinux
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -350,7 +406,13 @@ Replaced Puppet Modules
 
 .. todo::
 
-   List the replaced modules and their replacements.
+   List the rest of the replaced modules and their replacements.
+
++----------------------------------+----------------------------------+
+| Original                         | Replacement                      |
++==================================+==================================+
+| :pupmod:`simp/compliance_markup` | :pupmod:`simp/compliance_engine` |
++----------------------------------+----------------------------------+
 
 .. _changelog-7.0.0-fixed-bugs:
 
