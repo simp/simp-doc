@@ -102,6 +102,41 @@ Install as follows:
       the installation by pressing random keys on the keyboard for a bit (this
       will generate additional entropy).
 
+#. Near the end of the installation, the installer switches to a text console
+   and asks for two passwords:
+
+   a. The password for the local ``simp`` user.  The ``root`` account has no
+      password and is locked, so ``simp`` is the account you log in with.
+   b. The GRUB password.  It must be at least 15 characters long.  GRUB asks
+      for it when someone edits a boot entry, not to boot the system.
+
+   .. IMPORTANT::
+
+      Every installation from the ISO, including the default ``simp`` boot
+      option and the ``linux-min`` options, stops at these prompts and waits
+      for input.  There is no timeout.  The prompts are on the video console
+      (``tty6``), so an installation on a serial console, or on a VM with no
+      display, cannot answer them and does not finish, on any release.
+
+      What happens when a password typed at the prompt is rejected, for
+      example because the two entries don't match or it fails the password
+      quality checks, depends on the release:
+
+      * **EL8:** the installer keeps asking until a password is set.
+      * **EL9 and EL10:** after three failed attempts, the installer prints a
+        warning and finishes without a ``simp`` password.  ``root`` is locked,
+        so nobody can log on until you set the ``simp`` password from rescue
+        mode, as described in the last step below.
+
+      On every release, if the GRUB password cannot be read, the installer
+      prints a warning and finishes without one.  Set it later with
+      :command:`grub2-setpassword`.
+
+   .. NOTE::
+
+      See the :ref:`faq-password-complexity` FAQ for tips on setting a
+      functional password.
+
 #. When the installation is complete, the system will restart automatically.
 
    .. NOTE::
@@ -110,53 +145,21 @@ Install as follows:
       found could not insert sha_256 [...]``. This is expected and is a known
       issue.
 
-#. Change the default passwords.
+#. Log on as ``simp``.  To get a ``root`` shell, run :command:`sudo su - root`.
 
-   .. WARNING::
+   * To set a ``root`` password, set ``simp::root_user::hashed_password`` in
+     :term:`Hiera` after you configure SIMP.
+   * Single-user (rescue and emergency) mode needs the ``root`` password.
+     While ``root`` is locked, recover the system, for example to set the
+     ``simp`` password, by booting installation media in rescue mode instead:
 
-      There are default passwords present on the system that should be changed
-      prior to deploying the system.
-
-      **Please make sure that you change these passwords!**
-
-   .. NOTE::
-
-      See the :ref:`faq-password-complexity` FAQ for tips on setting a
-      functional password.
-
-  a. Change the ``root`` user password.
-
-    i.  At the console, log on as ``root`` and type the default password shown
-        in :ref:`ig-default-passwords`
-    ii. Follow the prompts to complete the password change
-
-  b. Change the ``simp`` user password.
-
-    i.  At the console, log on as ``simp`` and type the default password shown
-        in :ref:`ig-default-passwords`
-    ii. Follow the prompts to complete the password change
-
-.. _ig-default-passwords:
-
-SIMP Default Passwords
-----------------------
-
-Below is a table containing the default passwords found on a basic SIMP server
-upon install.
-
-.. IMPORTANT::
-
-   All default passwords must be changed during the initial configuration
-   process.
-
-========= ============
-Utility   Password
-========= ============
-Grub      GrubPassword
-Root User RootPassword
-Simp User UserPassword
-========= ============
-
-Table: SIMP Default Passwords
+     * **UEFI, and BIOS on EL10:** boot the SIMP ISO and choose
+       ``Rescue installed system`` from the ``Other Options`` submenu.
+     * **BIOS on EL8 and EL9:** the SIMP ISO's BIOS boot menu has no rescue
+       entry.  Boot the OS vendor's installation media and use its rescue
+       option.
+   * To change the GRUB password later, run :command:`grub2-setpassword`, or
+     manage it with the :pupmod:`simp/simp_grub` module.  See
+     :ref:`Managing GRUB Users <grub_user_management>` for more information.
 
 .. include:: ../jump_to_config.inc
