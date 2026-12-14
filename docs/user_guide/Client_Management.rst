@@ -295,16 +295,25 @@ do the following **before** you run :file:`bootstrap_simp_client`.
 Bootstrap the Client
 ^^^^^^^^^^^^^^^^^^^^
 
-#. As ``root`` on the client, download and run the bootstrap script:
+#. As ``root`` on the client, download the bootstrap script and print its
+   checksum:
 
    .. code-block:: bash
 
       curl -k -O https://<puppet.server.fqdn>/ks/bootstrap_simp_client
-
-      # -k skips the certificate check, so compare this checksum with the
-      # output of 'sha256sum /var/www/ks/bootstrap_simp_client' on the
-      # Puppet server before you run the script
       sha256sum ./bootstrap_simp_client
+
+#. ``curl -k`` skips the certificate check, so make sure that you have the
+   server's copy of the script. As ``root`` on the Puppet server, run the
+   following and check that the checksum matches:
+
+   .. code-block:: bash
+
+      sha256sum /var/www/ks/bootstrap_simp_client
+
+#. As ``root`` on the client, run the bootstrap script:
+
+   .. code-block:: bash
 
       # Use the puppet provided ruby for a guaranteed compatible version
       /opt/puppetlabs/puppet/bin/ruby ./bootstrap_simp_client \
@@ -318,9 +327,8 @@ Bootstrap the Client
    :file:`/root/puppet.bootstrap.log`.
 
 #. The script retries its Puppet runs until the client's certificate is
-   signed, for up to 30 minutes by default (``--max-seconds``). By default,
-   Puppet does not autosign certificates. As ``root`` on the Puppet server,
-   sign the client's certificate request:
+   signed. By default, Puppet does not autosign certificates. As ``root`` on
+   the Puppet server, sign the client's certificate request promptly:
 
    .. code-block:: bash
 
@@ -330,6 +338,15 @@ Bootstrap the Client
    The script prints ``Puppet bootstrap successfully completed.`` when it
    finishes.
 
+   .. IMPORTANT::
+
+      ``--max-seconds`` (30 minutes by default) limits the whole bootstrap:
+      waiting for the certificate to be signed, the filesystem relabel and all
+      of the Puppet runs. If it runs out, the script stops with ``Failed to
+      complete Puppet bootstrap within 1800 seconds`` and leaves the client
+      partly configured, and running it again clears :file:`/tmp` again. On a
+      client with a large filesystem to relabel, raise ``--max-seconds``.
+
 Verify Access and Reboot the Client
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -338,11 +355,11 @@ Verify Access and Reboot the Client
    **DO NOT REBOOT THE CLIENT BEFORE VERIFYING USER ACCESS USING A NEW SSH
    SESSION**
 
-#. With :pupmod:`simp/ssh` older than 11.0.3, ``sshd`` is not restarted when
-   SIMP changes its configuration. :command:`rpm -q pupmod-simp-ssh` on the
-   Puppet server shows the packaged version. If it is older than 11.0.3,
-   restart ``sshd`` as ``root`` on the client, so that the next step tests the
-   new configuration:
+#. As ``root`` on the client, restart ``sshd``, so that the next step tests
+   the configuration that SIMP wrote. :pupmod:`simp/ssh` older than 11.0.3
+   does not restart ``sshd`` when SIMP changes its configuration, and the
+   version in the ``production`` environment can be older than the packaged
+   one. The restart does not close open SSH sessions:
 
    .. code-block:: bash
 
