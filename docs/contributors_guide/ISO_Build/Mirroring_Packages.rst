@@ -254,12 +254,15 @@ process.
 
 .. code-block:: bash
 
+   podman exec "simp_build_el${el_major:?}" rm -rf /tmp/_download_path
    podman exec "simp_build_el${el_major:?}" mkdir -p /tmp/_download_path
    podman cp "_download_path/bolt-pulp3-config-el${el_major:?}" "simp_build_el${el_major:?}:/tmp/_download_path/"
    podman exec -it "simp_build_el${el_major:?}" chown -R build_user:build_user /tmp/_download_path
 
 Copy only the release that you are building.  The build steps take every
-directory under :file:`/tmp/_download_path`.
+directory under :file:`/tmp/_download_path`, so the first command removes any
+packages that an earlier copy left there.  The command also works on a new
+container, and when you copy the same release again.
 
 (Optional) Cleanup
 ------------------
