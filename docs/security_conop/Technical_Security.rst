@@ -229,10 +229,13 @@ recommends that this management be done using the **posixGroup** object in
 Least Privilege
 ---------------
 
-SIMP does not allow ``root`` to directly :term:`SSH` into a system. Direct
-access to the ``root`` user must occur via a console (or at a virtual instance
-of the physical console) to log on. Otherwise, users must log on as themselves
-and perform privileged commands using ``sudo``.
+SIMP stops ``root`` from logging in directly over :term:`SSH` when the
+``simp:defaults`` compliance profile is enforced, or when
+``ssh::server::conf::permitrootlogin`` is set to ``false`` in :term:`Hiera`
+(see :ref:`faq-root-login`). Direct access to the ``root`` user must then occur
+via a console (or at a virtual instance of the physical console) to log on.
+Otherwise, users must log on as themselves and perform privileged commands
+using ``sudo``.
 [:ref:`AC-6`]
 
 :term:`NIST 800-53` least privilege security controls give people access to
