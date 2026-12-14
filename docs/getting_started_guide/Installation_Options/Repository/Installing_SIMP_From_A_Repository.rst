@@ -13,8 +13,8 @@ your own internal VM stack, this is the method that you will want to use.
    This method does **not** modify your system's partitioning scheme or
    encryption scheme to meet any regulatory policies. If you want an example of
    what that should look like see the :term:`Kickstart` files in the
-   `simp-core Git repository`_. Those examples were written for EL8. There are
-   no EL9 or EL10 examples yet.
+   `simp-core Git repository`_. There are examples for EL8, EL9 and EL10,
+   under :file:`RedHat/{MAJORRELEASE}/x86_64/DVD/ks`.
 
 
 Enable EPEL
@@ -75,10 +75,13 @@ https://yum.voxpupuli.org:
 
 .. NOTE::
 
-   :pupmod:`simp/pupmod` defaults to OpenVox 8. If you installed OpenVox 9 and
-   later set ``pupmod::master::install::install_release_package: true`` in
-   :term:`Hiera`, also set ``pupmod::master::install::version: 9``. Otherwise
-   Puppet adds the OpenVox 8 repository next to the OpenVox 9 one.
+   You do not need to set ``pupmod::master::install::install_release_package``
+   in :term:`Hiera` after installing the release package as shown above. It is
+   off by default. When it is ``true``, Puppet installs the OpenVox release
+   package for ``pupmod::master::install::version``, which defaults to ``9``
+   in :pupmod:`simp/pupmod` 13.2.0 and later. If you installed OpenVox 8 and
+   set it to ``true``, also set ``pupmod::master::install::version: 8``.
+   Otherwise Puppet adds the OpenVox 9 repository next to the OpenVox 8 one.
 
 Install The SIMP-Project Repositories
 -------------------------------------
@@ -106,6 +109,31 @@ Rebuild The DNF Cache
 .. code-block:: bash
 
    sudo dnf makecache
+
+The SIMP 7 repository is signed with the SIMP 7 signing key. The first time
+:program:`dnf` reads the repository, it asks you to import the key:
+
+.. code-block:: none
+
+   Importing GPG key 0x71FB0046:
+    Userid     : "SIMP 7 Release Signing Key <simp@simp-project.com>"
+    Fingerprint: 9009 9AA7 6586 505C D312 674A D5D4 4528 71FB 0046
+    From       : https://packages.simp-project.com/RPM-GPG-KEY-SIMP-7
+   Is this ok [y/N]:
+
+Check that the fingerprint matches the one above, then answer ``y``. The
+``dnf install -y`` commands below import the same key into the RPM database
+without asking again.
+
+.. NOTE::
+
+   * If you answer ``n``, or run the command without a terminal,
+     :program:`dnf` fails with a ``repomd.xml GPG signature verification
+     error``. The repository is not broken: run :command:`sudo dnf makecache`
+     again and accept the key.
+   * A :program:`dnf` command run with ``-y`` imports the key without asking.
+     Run :command:`sudo dnf makecache` and check the fingerprint before any
+     other :program:`dnf` command that uses the SIMP repository.
 
 Install the SIMP Server
 -----------------------
@@ -149,4 +177,4 @@ can discover what extra modules are available by searching for ``pupmod`` via
 .. _Google Cloud: https://cloud.google.com
 .. _Microsoft Azure: https://azure.microsoft.com/en-us/
 .. _official SIMP YUM repositories: https://download.simp-project.com/simp/yum
-.. _simp-core Git repository: https://github.com/simp/simp-core/tree/master/build/distributions/RedHat/8/x86_64/DVD/ks
+.. _simp-core Git repository: https://github.com/simp/simp-core/tree/master/build/distributions/RedHat
