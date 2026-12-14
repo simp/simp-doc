@@ -39,9 +39,7 @@ Configuring the SIMP Server
 
 .. WARNING::
 
-   Puppet has problems when hostnames contain capital letters (`SERVER-1809`_) — do not use them!
-
-   .. _SERVER-1809: https://tickets.puppetlabs.com/browse/SERVER-1809
+   Puppet has problems when hostnames contain capital letters — do not use them!
 
 #. Log on as a user that can gain ``root`` access and ``sudo`` to ``root``.
 
@@ -62,13 +60,21 @@ Configuring the SIMP Server
 
        * Press *Enter* to keep the recommended value or enter your desired value.
 
-  * For more details about :command:`simp config`'s installation variables and actions, see
-    :ref:`gsg-advanced-configuration`.
+   * For more details about :command:`simp config`'s installation variables
+     and actions, see :ref:`gsg-advanced-configuration`.
 
-  .. NOTE::
+   .. NOTE::
 
-     If you see a message about 'simp bootstrap' being 'locked', follow the steps in
-     :ref:`ug-prevent-lockout`:
+      If you see a message about 'simp bootstrap' being 'locked', follow the
+      steps in :ref:`ug-prevent-lockout`:
+
+   .. NOTE::
+
+      If :command:`simp config` stops with an error, fix the problem it reports
+      and run the same :command:`simp config` command again. It finds the
+      answers it saved and lets you resume the session, without
+      ``--force-config``. If it finishes but reports an action as ``failed``,
+      there is no session to resume. See :ref:`ug-simp-config-recovery`.
 
 .. _ug-initial_server_configuration-run_bootstrap:
 
@@ -80,21 +86,43 @@ Configuring the SIMP Server
 
    For example, to extend the timeout to 10 minutes:
 
-   .. code:: console
+   .. code:: bash
 
       simp bootstrap -w 10
 
    .. NOTE::
 
-      If the bootstrap progress bars of each Puppet run are of equal length, a problem has probably
-      occurred due to an error in SIMP configuration. Refer to the previous step and make sure that
-      all configuration options are correct.
+      The length of the progress bars is not a reliable sign of a problem. Once
+      the system has converged, Puppet runs make few changes, so their bars look
+      alike.
 
-      You can debug issues by either looking at the log files in :file:`/root/.simp` or by running
-      :command:`puppet agent -t --masterport=8150 --agent_disabled_lockfile /opt/puppetlabs/server/data/puppetserver/state/bootstrap.lock`.
+      :command:`simp bootstrap` logs the output of its Puppet runs to
+      :file:`/root/.simp/simp_bootstrap.log.{timestamp}`. The log has the
+      errors from the standard runs only: the first, tagged runs
+      (``--tags pupmod,simp``) discard their error output. To look for
+      problems, run:
+
+      .. code:: bash
+
+         grep -E 'Error|Could not retrieve catalog' /root/.simp/simp_bootstrap.log.*
+
+      If the last Puppet run did not apply a catalog from the Puppet server,
+      :command:`simp bootstrap` reports ``SIMP Bootstrap Failed!`` and leaves
+      the Puppet agent disabled. Do not reboot. Fix the errors in the log and
+      run :command:`simp bootstrap` again. If you fix them without re-running
+      :command:`simp bootstrap`, run :command:`puppet agent --enable` before
+      :command:`puppet agent -t`.
+
+#. If :command:`simp config` configured a local user to prevent lockout, verify
+   that user's access before you reboot, as described in
+   :ref:`Verify user access <ug-prevent-lockout-verify-user-access>`.
 
 #. Run :command:`reboot` to restart your system and apply the necessary kernel
    configuration items.
+
+#. After the system restarts, run :command:`puppet agent -t` to complete the
+   bootstrap process. The Puppet server may take a few minutes to accept agent
+   connections after boot.
 
 After rebooting, SIMP-managed security settings have been applied and the SIMP server is ready for
 site-specific configuration.
