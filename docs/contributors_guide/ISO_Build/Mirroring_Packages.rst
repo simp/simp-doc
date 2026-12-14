@@ -64,14 +64,27 @@ Each one mirrors these repositories:
 * ``CRB`` (EL8 only): CodeReady Builder packages, which you also import into
   Pulp
 
-Download the file for the release that the ISO targets, or clone
-:github:`simp/simp-core` and check out the tag that you want to build.  Set
-``el_major`` to ``8``, ``9`` or ``10``:
+Save the file for the release that the ISO targets in the :file:`bolt-pulp3`
+directory, under a name that includes the release.  The cloning script names
+its output directory after the file, so each release then gets its own
+directory, and mirroring a second release doesn't mix in the first release's
+packages.  Set ``el_major`` to ``8``, ``9`` or ``10``:
 
 .. code-block:: bash
 
    el_major=8
-   curl -fsSLO https://raw.githubusercontent.com/simp/simp-core/master/build/distributions/RedHat/${el_major}/x86_64/bolt_pulp3_config.yaml
+   config=bolt_pulp3_config-el${el_major}.yaml
+   curl -fsSL -o "${config}" https://raw.githubusercontent.com/simp/simp-core/master/build/distributions/RedHat/${el_major}/x86_64/bolt_pulp3_config.yaml
+
+To use a clone of :github:`simp/simp-core` instead, check out the tag that you
+want to build and copy the file from it:
+
+.. code-block:: bash
+
+   cp <path/to/simp-core>/build/distributions/RedHat/${el_major}/x86_64/bolt_pulp3_config.yaml "${config}"
+
+The commands in the rest of this guide use ``el_major`` and ``config``.  If you
+open a new shell, set them again.
 
 Import the RHEL Media
 ---------------------
@@ -91,16 +104,17 @@ EL10    :file:`rhel-10.3-x86_64-dvd.iso` :file:`/allowed_imports/RHEL-10-3-0-Bas
 
 Mount the installation media and copy its ``BaseOS`` and ``AppStream``
 directories into the container.  The first command reads the directory name
-from the configuration file that you downloaded:
+from the configuration file.  Each command that uses it stops with an error if
+it is empty:
 
 .. code-block:: bash
 
-   media=$(sed -n 's|^  url: file:///allowed_imports/\(.*\)/BaseOS$|\1|p' bolt_pulp3_config.yaml)
+   media=$(sed -n 's|^  url: file:///allowed_imports/\(.*\)/BaseOS$|\1|p' "${config:?}")
    sudo mkdir -p /mnt/rhel
    sudo mount -o loop,ro </path/to/dvd*.iso> /mnt/rhel
-   podman exec pulp mkdir -p "/allowed_imports/${media}"
-   podman cp /mnt/rhel/BaseOS "pulp:/allowed_imports/${media}/"
-   podman cp /mnt/rhel/AppStream "pulp:/allowed_imports/${media}/"
+   podman exec pulp mkdir -p "/allowed_imports/${media:?}"
+   podman cp /mnt/rhel/BaseOS "pulp:/allowed_imports/${media:?}/"
+   podman cp /mnt/rhel/AppStream "pulp:/allowed_imports/${media:?}/"
    sudo umount /mnt/rhel
 
 On EL8, the configuration also reads the CodeReady Builder packages from
@@ -149,7 +163,7 @@ look the port up by itself.
 .. code-block:: bash
 
    export PULP_PORT=8080
-   /opt/puppetlabs/bolt/bin/bundle exec /opt/puppetlabs/bolt/bin/ruby ./slim-pulp-repo-copy.rb -f bolt_pulp3_config.yaml
+   /opt/puppetlabs/bolt/bin/bundle exec /opt/puppetlabs/bolt/bin/ruby ./slim-pulp-repo-copy.rb -f "${config:?}"
 
 .. NOTE::
 
@@ -175,7 +189,7 @@ If this occurs:
    podman stop pulp
    podman start pulp
    until curl -fs http://127.0.0.1:8080/pulp/api/v3/status/ >/dev/null; do sleep 10; done
-   /opt/puppetlabs/bolt/bin/bundle exec /opt/puppetlabs/bolt/bin/ruby ./slim-pulp-repo-copy.rb -f bolt_pulp3_config.yaml
+   /opt/puppetlabs/bolt/bin/bundle exec /opt/puppetlabs/bolt/bin/ruby ./slim-pulp-repo-copy.rb -f "${config:?}"
 
 Updated YAML file
 """""""""""""""""
@@ -198,7 +212,7 @@ Import the RHEL media into the new container as described in
 
 .. code-block:: bash
 
-   /opt/puppetlabs/bolt/bin/bundle exec /opt/puppetlabs/bolt/bin/ruby ./slim-pulp-repo-copy.rb -f bolt_pulp3_config.yaml
+   /opt/puppetlabs/bolt/bin/bundle exec /opt/puppetlabs/bolt/bin/ruby ./slim-pulp-repo-copy.rb -f "${config:?}"
 
 If the slim-pulp-repo-copy.rb Fails
 """""""""""""""""""""""""""""""""""
@@ -229,6 +243,9 @@ To do so:
    cd output
    ./_slim_repos.*reposync.sh
 
+The packages are in :file:`_download_path/bolt-pulp3-config-el{N}`, where
+:file:`{N}` is the release.
+
 Copy the Packages Into the Build Container
 ------------------------------------------
 
@@ -237,8 +254,12 @@ process.
 
 .. code-block:: bash
 
-   podman cp _download_path/ simp_build_el8:/tmp
+   podman exec simp_build_el8 mkdir -p /tmp/_download_path
+   podman cp "_download_path/bolt-pulp3-config-el${el_major:?}" simp_build_el8:/tmp/_download_path/
    podman exec -it simp_build_el8 chown -R build_user:build_user /tmp/_download_path
+
+Copy only the release that you are building.  The build steps take every
+directory under :file:`/tmp/_download_path`.
 
 (Optional) Cleanup
 ------------------
