@@ -164,9 +164,7 @@ Install as follows:
      the disk passphrase, and the installer never shows it.  Choose
      ``3) Skip to shell`` and unlock the disk with the key in :file:`/boot`,
      as described in :ref:`ig-disk-encryption-rescue`.  See
-     :ref:`ig-disk-encryption` for how the key is stored.  Rescue mode mounts
-     an unencrypted install, such as one from a ``-nocrypt`` boot option, by
-     itself.
+     :ref:`ig-disk-encryption` for how the key is stored.
    * By default, the next step, :command:`simp config`, adds the
      :pupmod:`simp/simp_grub` module to the SIMP server with a GRUB password,
      and Puppet manages the GRUB password from then on.  To change it, set
@@ -184,10 +182,16 @@ Install as follows:
      The new password takes effect on the next Puppet run.
 
      Don't use :command:`grub2-setpassword` on a host that applies
-     :pupmod:`simp/simp_grub`.  It writes the password to :file:`user.cfg`,
-     but :pupmod:`simp/simp_grub` sets the GRUB superuser and its password in
-     :file:`/etc/grub.d/02_puppet_managed_users`, which comes later in
-     :file:`grub.cfg` and replaces it.
+     :pupmod:`simp/simp_grub`.  :command:`grub2-setpassword` writes the
+     ``root`` password to :file:`user.cfg`.  :pupmod:`simp/simp_grub` writes
+     the password of ``simp_grub::admin``, which is ``root`` by default, to
+     :file:`/etc/grub.d/02_puppet_managed_users`, which :file:`grub.cfg`
+     reads later.  GRUB then accepts only the :pupmod:`simp/simp_grub`
+     password, whichever of the two you set last, and later Puppet runs do
+     not change or report anything.  The installer also writes the GRUB
+     password that you set during the installation to :file:`user.cfg`, so
+     that password stops working once Puppet applies
+     :pupmod:`simp/simp_grub`.
    * On a host that does not apply :pupmod:`simp/simp_grub`, change the GRUB
      password with :command:`grub2-setpassword`.
 

@@ -64,32 +64,40 @@ loads will be able to boot successfully.
 Unlocking the Disk in Rescue Mode
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Rescue mode on the installation media asks for the disk passphrase before it
-mounts the installed system.  The installer generated that passphrase, a
-random string of 256 characters, and never showed it, so you cannot type it.
+Rescue mode on the installation media cannot mount an encrypted install by
+itself.  If you choose ``1) Continue``, it asks for the disk passphrase.  The installer generated that passphrase, a random string
+of 256 characters, and never showed it, so you cannot type it.
+`simp/simp-core#1068 <https://github.com/simp/simp-core/issues/1068>`__ tracks
+this.
+
 The copy of :file:`/etc/.cryptcreds` in the :term:`initrd` files in the
 unencrypted :file:`/boot` partition unlocks the disk instead.  Extract it from
 the rescue shell:
 
-#. Boot the installation media in rescue mode.  When rescue mode offers to
-   find and mount the installed system, choose ``3) Skip to shell``.
+#. Boot the installation media in rescue mode.  At the menu, choose
+   ``3) Skip to shell``, and press :kbd:`Enter` to get the shell.
 
-#. List the partitions:
+#. Find the encrypted partition and the :file:`/boot` partition:
 
    .. code-block:: bash
 
-      lsblk -f
+      luks=$(blkid -t TYPE=crypto_LUKS -o device)
+      boot=$(lsblk -lnpo NAME,FSTYPE "/dev/$(lsblk -dno PKNAME "$luks")" \
+        | awk '$2 == "ext4" {print $1}')
+      echo "LUKS: $luks  /boot: $boot"
 
-   The encrypted partition has the ``FSTYPE`` ``crypto_LUKS``.  The
-   :file:`/boot` partition is the ``ext4`` partition on the same disk.
+   Each variable must hold exactly one device.  The default SIMP partitioning
+   has one ``crypto_LUKS`` partition, and :file:`/boot` is the ``ext4``
+   partition on the same disk.  The second command looks only at that disk,
+   because the installation environment has ``ext4`` devices of its own, such
+   as :file:`/dev/loop1` and :file:`/dev/mapper/live-rw` on EL8 and EL9.
 
-#. Mount the :file:`/boot` partition.  Replace ``/dev/sda2`` with the
-   :file:`/boot` partition from the :command:`lsblk` output:
+#. Mount the :file:`/boot` partition:
 
    .. code-block:: bash
 
       mkdir -p /mnt/boot
-      mount -o ro /dev/sda2 /mnt/boot
+      mount -o ro "$boot" /mnt/boot
 
 #. Pick the newest initrd of an installed kernel, and check how it
    starts:
@@ -100,8 +108,9 @@ the rescue shell:
       head -c 6 "$img"; echo
 
    If the output is ``070701``, the image starts with an uncompressed early
-   microcode archive.  Skip that archive and extract the key from the
-   compressed archive after it:
+   microcode archive.  This is the case on a default install of EL8, EL9 and
+   EL10.  Skip that archive and extract the key from the compressed archive
+   after it:
 
    .. code-block:: bash
 
@@ -114,18 +123,19 @@ the rescue shell:
 
       zcat "$img" | cpio -i --to-stdout etc/.cryptcreds > /tmp/cryptcreds
 
-   :file:`/tmp/cryptcreds` must not be empty.  If :command:`zcat` reports
-   ``not in gzip format``, the image is compressed with ``zstd``.  Run the
-   same command with :command:`zstdcat` in place of :command:`zcat`.  The EL8
-   and EL9 installation media include :command:`zstdcat`, but the EL10 media
-   do not.
+   :command:`cpio` prints the number of blocks it read.  :file:`/tmp/cryptcreds`
+   must not be empty: check that :command:`wc -c < /tmp/cryptcreds` prints
+   ``256``.  If :command:`zcat` reports ``not in gzip format``, the image is
+   compressed with ``zstd``, which :program:`dracut` uses only when the
+   :package:`zstd` package is installed.  Run the same command with
+   :command:`zstdcat` in place of :command:`zcat`.  The EL8 and EL9
+   installation media include :command:`zstdcat`, but the EL10 media do not.
 
-#. Unlock the encrypted partition and activate its logical volumes.  Replace
-   ``/dev/sda3`` with the ``crypto_LUKS`` partition:
+#. Unlock the encrypted partition and activate its logical volumes:
 
    .. code-block:: bash
 
-      cryptsetup luksOpen --key-file /tmp/cryptcreds /dev/sda3 luks-root
+      cryptsetup luksOpen --key-file /tmp/cryptcreds "$luks" luks-root
       vgchange -ay
 
 #. Mount the root file system and change into it:
@@ -139,6 +149,27 @@ the rescue shell:
 
    ``VolGroup00/RootVol`` is the root logical volume of the default SIMP
    partitioning.  Run :command:`lvs` to list the logical volumes.
+
+#. Make your changes.  For example, to set the ``simp`` password:
+
+   .. code-block:: bash
+
+      passwd simp
+
+#. If you changed any files, have the system relabel them for SELinux when it
+   next boots:
+
+   .. code-block:: bash
+
+      touch /.autorelabel
+
+   SELinux is not active in the :command:`chroot`, so a file written there
+   gets the wrong SELinux label.  For example, :command:`passwd` leaves
+   :file:`/etc/shadow` labelled ``etc_t`` instead of ``shadow_t``.  The
+   relabel runs once, early in the next boot, and restarts the system.
+
+#. Run :command:`exit` twice: once to leave the :command:`chroot`, and once
+   to leave the rescue shell.  The system restarts.
 
 :file:`/tmp/cryptcreds` is in the memory of the installation environment, and
 it is gone after you restart.
