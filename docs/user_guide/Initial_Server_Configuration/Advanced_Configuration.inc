@@ -237,10 +237,9 @@ file. The other non-``cli::`` settings are written to
 |                                | disabled, without actually making the     |
 |                                | changes to the system                     |
 +--------------------------------+-------------------------------------------+
-| useradd::securetty             | The TTYs to list in ``/etc/securetty``.   |
-|                                | On EL8+, no PAM stack reads this file, so |
-|                                | it does not restrict ``root`` logins (see |
-|                                | :ref:`faq-root-login`)                    |
+| useradd::securetty             | The TTYs to list in ``/etc/securetty``    |
+|                                | (see `pupmod-simp-useradd#145`_ and       |
+|                                | `rubygem-simp-cli#266`_)                  |
 +--------------------------------+-------------------------------------------+
 
 .. _simp config Actions:
@@ -456,3 +455,6 @@ problem by hand, or back up the ``production`` environment and run
 :command:`simp config --force-config`.
 
 .. todo simp bootstrap Actions
+
+.. _pupmod-simp-useradd#145: https://github.com/simp/pupmod-simp-useradd/issues/145
+.. _rubygem-simp-cli#266: https://github.com/simp/rubygem-simp-cli/issues/266

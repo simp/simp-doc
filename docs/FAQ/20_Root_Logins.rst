@@ -19,25 +19,13 @@ Console Logins
 password is what controls console access. Keep it set and protect it. The
 console is also your way back in if SSH or :command:`sudo` access breaks.
 
-SIMP's settings do not restrict ``root`` at the console:
-
-* :file:`/etc/securetty` restricts ``root`` only through the ``pam_securetty``
-  :term:`PAM` module. The EL8+ PAM stacks do not load it, and
-  :pupmod:`simp/pam` does not add it. ``useradd::securetty_entries`` and the
-  deprecated ``useradd::securetty`` edit :file:`/etc/securetty`, but they do
-  not change who can log in.
-* When ``pam::access`` manages :file:`/etc/security/access.conf`, it always
-  puts an ``allow_local_root`` rule (``+:root:LOCAL``) first.
-* In the account and session phases, the PAM stacks that :pupmod:`simp/pam`
-  writes accept ``root`` before they reach ``pam_access``, so rules you add
-  with ``pam::access::rule`` do not apply to ``root``. The exception is the
-  account phase when ``pam::use_netgroups`` is ``true``, where
-  ``pam_access`` runs first and the ``allow_local_root`` rule lets ``root``
-  in.
-
-SIMP has no setting that blocks ``root`` at the console. To block it, you have
-to change the PAM configuration outside of SIMP. Test the change from a second
-session before you log out, so that you can undo it if it locks you out.
+SIMP has no setting that blocks ``root`` at the console (see
+`pupmod-simp-pam#269`_). The ``useradd::securetty`` setting that
+:command:`simp config` asks about does not block it either (see
+`pupmod-simp-useradd#145`_ and `rubygem-simp-cli#266`_). To block it, you have
+to change the :term:`PAM` configuration outside of SIMP. Test the change from a
+second session before you log out, so that you can undo it if it locks you
+out.
 
 Enabling Remote SSH Logins
 --------------------------
@@ -61,6 +49,19 @@ the ``simp:defaults`` profile:
 
    ssh::server::conf::permitrootlogin: true
 
+When ``pam::use_netgroups`` is ``true``, ``pam_access`` also checks ``root``,
+and the rules that ``pam::access`` writes by default let ``root`` in only from
+local terminals. ``PermitRootLogin`` alone then does not let ``root`` log in
+over SSH. Also add the following to Hiera, which adds the rule
+``+:root:ALL`` to :file:`/etc/security/access.conf`:
+
+.. code-block:: yaml
+
+   pam::access::users:
+     root:
+       origins:
+         - ALL
+
 Puppet restarts :program:`sshd` to apply the change only when it manages the
 ``sshd`` service, as it does under ``simp:defaults``. Otherwise, restart it
 yourself after the Puppet run:
@@ -68,3 +69,7 @@ yourself after the Puppet run:
 .. code-block:: bash
 
    systemctl restart sshd
+
+.. _pupmod-simp-pam#269: https://github.com/simp/pupmod-simp-pam/issues/269
+.. _pupmod-simp-useradd#145: https://github.com/simp/pupmod-simp-useradd/issues/145
+.. _rubygem-simp-cli#266: https://github.com/simp/rubygem-simp-cli/issues/266
