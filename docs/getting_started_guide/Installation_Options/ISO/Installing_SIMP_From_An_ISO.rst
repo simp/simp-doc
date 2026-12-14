@@ -116,13 +116,13 @@ Install as follows:
       option and the ``linux-min`` options, stops at these prompts and waits
       for input.  There is no timeout.  The prompts are on the video console
       (``tty6``), so an installation on a serial console, or on a VM with no
-      display, cannot answer them.
+      display, cannot answer them and does not finish, on any release.
 
-      What happens when the ``simp`` password is not set depends on the
-      release:
+      What happens when a password typed at the prompt is rejected, for
+      example because the two entries don't match or it fails the password
+      quality checks, depends on the release:
 
-      * **EL8:** the installer keeps asking until a password is set.  An
-        installation that cannot answer the prompt does not finish.
+      * **EL8:** the installer keeps asking until a password is set.
       * **EL9 and EL10:** after three failed attempts, the installer prints a
         warning and finishes without a ``simp`` password.  ``root`` is locked,
         so nobody can log on until you set the ``simp`` password from rescue
@@ -153,10 +153,11 @@ Install as follows:
      While ``root`` is locked, recover the system, for example to set the
      ``simp`` password, by booting installation media in rescue mode instead:
 
-     * **UEFI:** boot the SIMP ISO and choose ``Rescue installed system``
-       from the ``Other Options`` submenu.
-     * **BIOS:** the SIMP ISO's BIOS boot menu has no rescue entry.  Boot the
-       OS vendor's installation media and use its rescue option.
+     * **UEFI, and BIOS on EL10:** boot the SIMP ISO and choose
+       ``Rescue installed system`` from the ``Other Options`` submenu.
+     * **BIOS on EL8 and EL9:** the SIMP ISO's BIOS boot menu has no rescue
+       entry.  Boot the OS vendor's installation media and use its rescue
+       option.
    * To change the GRUB password later, run :command:`grub2-setpassword`, or
      manage it with the :pupmod:`simp/simp_grub` module.  See
      :ref:`Managing GRUB Users <grub_user_management>` for more information.
