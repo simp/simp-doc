@@ -3,31 +3,17 @@
 Prevent Lockout from the SIMP Server during RPM Installation
 ------------------------------------------------------------
 
-By default, SIMP:
+By default, SIMP disables remote logins for all users.
 
-  * Disables remote logins for all users.
-  * Disables ``root`` logins at the console.
+If console access is not available, and the administrative user's ``ssh``
+access has not yet been enabled permanently via Puppet, you must enable
+``sudo`` and ``ssh`` access for a local user. If you do not do this, you may
+lose access to your system. This generally occurs when SIMP is installed from
+RPM on cloud systems.
 
-If either of the following scenarios applies, you must enable ``sudo`` and
-``ssh`` access for a local user. If you do not do this, you may lose access to
-your system.
-
-Scenario 1:
-  Console access is available, but not allowed.  Only the ``root`` user (and
-  no other user account) is available.
-
-    * This generally occurs when SIMP is installed from RPM and the user accepts
-      ``simp config``'s default value for ``useradd::securetty`` (an empty
-      array).
-
-Scenario 2:
-  Console access is not available, and the administrative user's ``ssh``
-  access has not yet been enabled permanently via Puppet.
-
-    * This generally occurs when SIMP is installed from RPM on cloud systems.
-
-In either of these scenarios, ``simp config`` will issue the following warning
-and write a lock file to prevent ``simp bootstrap`` from running:
+When SIMP is installed from RPM and you tell ``simp config`` not to set up a
+privileged local user, ``simp config`` issues the following warning and writes
+a lock file to prevent ``simp bootstrap`` from running:
 
 .. code-block:: text
 
