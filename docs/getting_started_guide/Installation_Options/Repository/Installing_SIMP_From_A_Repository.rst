@@ -122,7 +122,7 @@ The SIMP 7 repository is signed with the SIMP 7 signing key. The first time
    Is this ok [y/N]:
 
 Check that the fingerprint matches the one above, then answer ``y``. The
-``dnf install -y`` commands below import the same key into the RPM database
+:command:`dnf install -y` commands below import the same key into the RPM database
 without asking again.
 
 .. NOTE::

@@ -114,11 +114,23 @@ Install as follows:
 
       Every installation from the ISO, including the default ``simp`` boot
       option and the ``linux-min`` options, stops at these prompts and waits
-      for input.  There is no timeout.
+      for input.  There is no timeout.  The prompts are on the video console
+      (``tty6``), so an installation on a serial console, or on a VM with no
+      display, cannot answer them.
 
-      The prompts are on the video console (``tty6``).  An installation on a
-      serial console, or on a VM with no display, cannot answer them and does
-      not finish.
+      What happens when the ``simp`` password is not set depends on the
+      release:
+
+      * **EL8:** the installer keeps asking until a password is set.  An
+        installation that cannot answer the prompt does not finish.
+      * **EL9 and EL10:** after three failed attempts, the installer prints a
+        warning and finishes without a ``simp`` password.  ``root`` is locked,
+        so nobody can log on until you set the ``simp`` password from rescue
+        mode, as described in the last step below.
+
+      On every release, if the GRUB password cannot be read, the installer
+      prints a warning and finishes without one.  Set it later with
+      :command:`grub2-setpassword`.
 
    .. NOTE::
 
@@ -138,8 +150,13 @@ Install as follows:
    * To set a ``root`` password, set ``simp::root_user::hashed_password`` in
      :term:`Hiera` after you configure SIMP.
    * Single-user (rescue and emergency) mode needs the ``root`` password.
-     While ``root`` is locked, recover the system by booting the installation
-     media in rescue mode instead.
+     While ``root`` is locked, recover the system, for example to set the
+     ``simp`` password, by booting installation media in rescue mode instead:
+
+     * **UEFI:** boot the SIMP ISO and choose ``Rescue installed system``
+       from the ``Other Options`` submenu.
+     * **BIOS:** the SIMP ISO's BIOS boot menu has no rescue entry.  Boot the
+       OS vendor's installation media and use its rescue option.
    * To change the GRUB password later, run :command:`grub2-setpassword`, or
      manage it with the :pupmod:`simp/simp_grub` module.  See
      :ref:`Managing GRUB Users <grub_user_management>` for more information.
