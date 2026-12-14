@@ -3,38 +3,68 @@
 Enabling ``root`` Logins
 ========================
 
-Keeping in line with general best practice, SIMP does not allow ``root`` to
-login to the system remotely or at local terminals by default.
+On EL8+, SIMP does not stop ``root`` from logging in at the local console.
+SIMP disables remote ``root`` logins over :term:`SSH` when the
+``simp:defaults`` compliance profile is enforced (see
+:ref:`SIMP Compliance Engine`), or when you set it in :term:`Hiera`.
 
-However, there may be cases where you need to login as ``root`` for perfectly
-valid reasons.
+Keeping in line with general best practice, log in as yourself and use
+:command:`sudo` for privileged commands. However, there may be cases where you
+need to log in as ``root`` for perfectly valid reasons.
 
-Enabling Terminal Logins
-------------------------
+Console Logins
+--------------
 
-To allow ``root`` to login at the terminal, you will need to set the
-:code:`useradd::securetty` ``Array`` to include all ``tty`` devices from which you
-wish to allow ``root`` access.
+``root`` can log in at the local console with its password, so the ``root``
+password is what controls console access. Keep it set and protect it. The
+console is also your way back in if SSH or :command:`sudo` access breaks.
 
-For example, to allow the ``root`` user to login at the first three virtual
-consoles and the first serial device, you would place the following in
-:term:`hiera`:
+SIMP's settings do not restrict ``root`` at the console:
 
-.. code-block:: yaml
+* :file:`/etc/securetty` restricts ``root`` only through the ``pam_securetty``
+  :term:`PAM` module. The EL8+ PAM stacks do not load it, and
+  :pupmod:`simp/pam` does not add it. ``useradd::securetty_entries`` and the
+  deprecated ``useradd::securetty`` edit :file:`/etc/securetty`, but they do
+  not change who can log in.
+* When ``pam::access`` manages :file:`/etc/security/access.conf`, it always
+  puts an ``allow_local_root`` rule (``+:root:LOCAL``) first.
+* In the account and session phases, the PAM stacks that :pupmod:`simp/pam`
+  writes accept ``root`` before they reach ``pam_access``, so rules you add
+  with ``pam::access::rule`` do not apply to ``root``. The exception is the
+  account phase when ``pam::use_netgroups`` is ``true``, where
+  ``pam_access`` runs first and the ``allow_local_root`` rule lets ``root``
+  in.
 
-   useradd::securetty:
-     - tty0
-     - tty1
-     - tty2
-     - ttyS0
-
+SIMP has no setting that blocks ``root`` at the console. To block it, you have
+to change the PAM configuration outside of SIMP. Test the change from a second
+session before you log out, so that you can undo it if it locks you out.
 
 Enabling Remote SSH Logins
 --------------------------
 
-If you need to allow remote ``root`` logins over SSH (we **highly** advise against this), you can
-add the following to :term:`hiera`:
+When the ``simp:defaults`` compliance profile is enforced, SIMP sets
+``ssh::server::conf::permitrootlogin`` to ``false``, which writes
+``PermitRootLogin no``. Otherwise, ``ssh::server::conf`` leaves
+``PermitRootLogin`` as it is, and the operating system's setting applies. To
+disable remote ``root`` logins without the profile, add the following to
+Hiera:
+
+.. code-block:: yaml
+
+   ssh::server::conf::permitrootlogin: false
+
+If you need to allow remote ``root`` logins over SSH (we **highly** advise
+against this), add the following to Hiera instead. Your Hiera data overrides
+the ``simp:defaults`` profile:
 
 .. code-block:: yaml
 
    ssh::server::conf::permitrootlogin: true
+
+Puppet restarts :program:`sshd` to apply the change only when it manages the
+``sshd`` service, as it does under ``simp:defaults``. Otherwise, restart it
+yourself after the Puppet run:
+
+.. code-block:: bash
+
+   systemctl restart sshd

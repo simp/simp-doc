@@ -237,8 +237,10 @@ file. The other non-``cli::`` settings are written to
 |                                | disabled, without actually making the     |
 |                                | changes to the system                     |
 +--------------------------------+-------------------------------------------+
-| useradd::securetty             | A list of TTYs for which the root user    |
-|                                | can login                                 |
+| useradd::securetty             | The TTYs to list in ``/etc/securetty``.   |
+|                                | On EL8+, no PAM stack reads this file, so |
+|                                | it does not restrict ``root`` logins (see |
+|                                | :ref:`faq-root-login`)                    |
 +--------------------------------+-------------------------------------------+
 
 .. _simp config Actions:

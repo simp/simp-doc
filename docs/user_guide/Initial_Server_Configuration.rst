@@ -113,8 +113,9 @@ Configuring the SIMP Server
       :command:`simp bootstrap`, run :command:`puppet agent --enable` before
       :command:`puppet agent -t`.
 
-#. If :command:`simp config` configured a local user to prevent lockout, verify
-   that user's access before you reboot, as described in
+#. If you set up a local user to prevent lockout, either through
+   :command:`simp config` or by hand as described in :ref:`ug-prevent-lockout`,
+   verify that user's access before you reboot, as described in
    :ref:`Verify user access <ug-prevent-lockout-verify-user-access>`.
 
 #. Run :command:`reboot` to restart your system and apply the necessary kernel
