@@ -3,30 +3,17 @@
 Prevent Lockout from the SIMP Server during RPM Installation
 ------------------------------------------------------------
 
-By default, SIMP:
+By default, SIMP disables remote logins for all users.
 
-  * Disables remote logins for all users.
-  * Disables ``root`` logins at the console.
+If console access is not available, and the administrative user's ``ssh``
+access has not yet been enabled permanently via Puppet, you must enable
+``sudo`` and ``ssh`` access for a local user. If you do not do this, you may
+lose access to your system. This generally occurs when SIMP is installed from
+RPM on cloud systems.
 
-If either of the following scenarios applies, you must enable ``sudo`` and
-``ssh`` access for a local user. If you do not do this, you may lose access to
-your system.
-
-Scenario 1:
-  Console access is available, but not allowed.  Only the ``root`` user (and
-  no other user account) is available.
-
-    * This generally occurs when SIMP is installed from RPM and the user accepts
-      ``simp config``'s default value for ``useradd:securetty`` (an empty array).
-
-Scenario 2:
-  Console access is not available, and the administrative user's ``ssh``
-  access has not yet been enabled permanently via Puppet.
-
-    * This generally occurs when SIMP is installed from RPM on cloud systems.
-
-In either of these scenarios, ``simp config`` will issue the following warning
-and write a lock file to prevent ``simp bootstrap`` from running:
+When SIMP is installed from RPM and you tell ``simp config`` not to set up a
+privileged local user, ``simp config`` issues the following warning and writes
+a lock file to prevent ``simp bootstrap`` from running:
 
 .. code-block:: text
 
@@ -115,6 +102,8 @@ you must address them before removing the file.
     bootstrapping. Fix your yum repository configuration and then verify the
     fix using the verification instructions in the lock message.
 
+.. _ug-prevent-lockout-verify-access:
+
 Resume Bootstrap Operation and Verify User Access
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -127,20 +116,10 @@ Resume Bootstrap Operation and Verify User Access
 
    * ``rm /root/.simp/simp_bootstrap_start_lock``
    * ``simp bootstrap``
-   * ``puppet agent -t``
 
-   The following items are not failures and can be ignored. All other errors or
-   warnings should be addressed prior to proceeding:
+.. _ug-prevent-lockout-verify-user-access:
 
-     * Reboot notifications.
-     * Warning/errors related to modules that manage services you have not
-       completely set up, such as ``named``.
-     * ``svckill`` warnings regarding services found that would be killed if
-       ``svckill::mode`` was set to ``enforcing``.
-
-       * See :ref:`Services_dying`.
-
-#. Verify user access
+2. Verify user access
 
    * Using a **NEW SSH SESSION OR TERMINAL** (do NOT close your working
      session)
@@ -148,13 +127,13 @@ Resume Bootstrap Operation and Verify User Access
      * Log in as ``userx``
      * ``sudo su - root``
 
-  .. WARNING::
+   .. WARNING::
 
-     If your new user cannot ssh into the server and sudo to ``root``
+      If your new user cannot ssh into the server and sudo to ``root``
 
-     * DO NOT reboot the server until you resolve the problem!
-     * DO NOT log out of your primary work terminal until you resolve the
-       problem!
+      * DO NOT reboot the server until you resolve the problem!
+      * DO NOT log out of your primary work terminal until you resolve the
+        problem!
 
 Finalization
 ^^^^^^^^^^^^
@@ -162,6 +141,22 @@ Finalization
 Reboot your system to enact the kernel-level enforcement changes:
 
 * ``reboot``
+
+After the system restarts, complete the bootstrap process:
+
+* ``puppet agent -t``
+
+The Puppet server may take a few minutes to accept agent connections after
+boot. The following items are not failures and can be ignored. All other errors
+or warnings should be addressed:
+
+  * Reboot notifications.
+  * Warning/errors related to modules that manage services you have not
+    completely set up, such as ``named``.
+  * ``svckill`` warnings regarding services found that would be killed if
+    ``svckill::mode`` was set to ``enforcing``.
+
+    * See :ref:`Services_dying`.
 
 Re-verify system access:
 
