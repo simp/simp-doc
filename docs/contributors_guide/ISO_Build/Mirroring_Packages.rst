@@ -241,7 +241,7 @@ To do so:
 .. code-block:: bash
 
    cd output
-   ./_slim_repos.*reposync.sh
+   ./_slim_repos.bolt-pulp3-config-el${el_major:?}.reposync.sh
 
 The packages are in :file:`_download_path/bolt-pulp3-config-el{N}`, where
 :file:`{N}` is the release.
@@ -254,9 +254,9 @@ process.
 
 .. code-block:: bash
 
-   podman exec simp_build_el8 mkdir -p /tmp/_download_path
-   podman cp "_download_path/bolt-pulp3-config-el${el_major:?}" simp_build_el8:/tmp/_download_path/
-   podman exec -it simp_build_el8 chown -R build_user:build_user /tmp/_download_path
+   podman exec "simp_build_el${el_major:?}" mkdir -p /tmp/_download_path
+   podman cp "_download_path/bolt-pulp3-config-el${el_major:?}" "simp_build_el${el_major:?}:/tmp/_download_path/"
+   podman exec -it "simp_build_el${el_major:?}" chown -R build_user:build_user /tmp/_download_path
 
 Copy only the release that you are building.  The build steps take every
 directory under :file:`/tmp/_download_path`.
