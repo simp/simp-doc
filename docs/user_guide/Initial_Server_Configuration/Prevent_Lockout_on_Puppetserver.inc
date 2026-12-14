@@ -17,7 +17,8 @@ Scenario 1:
   no other user account) is available.
 
     * This generally occurs when SIMP is installed from RPM and the user accepts
-      ``simp config``'s default value for ``useradd::securetty`` (an empty array).
+      ``simp config``'s default value for ``useradd::securetty`` (an empty
+      array).
 
 Scenario 2:
   Console access is not available, and the administrative user's ``ssh``

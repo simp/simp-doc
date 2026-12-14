@@ -60,20 +60,21 @@ Configuring the SIMP Server
 
        * Press *Enter* to keep the recommended value or enter your desired value.
 
-  * For more details about :command:`simp config`'s installation variables and actions, see
-    :ref:`gsg-advanced-configuration`.
+   * For more details about :command:`simp config`'s installation variables
+     and actions, see :ref:`gsg-advanced-configuration`.
 
-  .. NOTE::
+   .. NOTE::
 
-     If you see a message about 'simp bootstrap' being 'locked', follow the steps in
-     :ref:`ug-prevent-lockout`:
+      If you see a message about 'simp bootstrap' being 'locked', follow the
+      steps in :ref:`ug-prevent-lockout`:
 
-  .. NOTE::
+   .. NOTE::
 
-     If :command:`simp config` fails part way through, fix the problem it reports
-     and run the same :command:`simp config` command again. It finds the answers
-     it saved and lets you resume the session, without ``--force-config``. See
-     :ref:`ug-simp-config-recovery`.
+      If :command:`simp config` stops with an error, fix the problem it reports
+      and run the same :command:`simp config` command again. It finds the
+      answers it saved and lets you resume the session, without
+      ``--force-config``. If it finishes but reports an action as ``failed``,
+      there is no session to resume. See :ref:`ug-simp-config-recovery`.
 
 .. _ug-initial_server_configuration-run_bootstrap:
 
@@ -85,7 +86,7 @@ Configuring the SIMP Server
 
    For example, to extend the timeout to 10 minutes:
 
-   .. code:: console
+   .. code:: bash
 
       simp bootstrap -w 10
 
@@ -95,18 +96,20 @@ Configuring the SIMP Server
       the system has converged, Puppet runs make few changes, so their bars look
       alike.
 
-      :command:`simp bootstrap` logs the output of every Puppet run to
-      :file:`/root/.simp/simp_bootstrap.log.<timestamp>`. To look for problems,
-      run:
+      :command:`simp bootstrap` logs the output of its Puppet runs to
+      :file:`/root/.simp/simp_bootstrap.log.{timestamp}`. The log has the
+      errors from the standard runs only: the first, tagged runs
+      (``--tags pupmod,simp``) discard their error output. To look for
+      problems, run:
 
-      .. code:: console
+      .. code:: bash
 
          grep -E 'Error|Could not retrieve catalog' /root/.simp/simp_bootstrap.log.*
 
       If the last Puppet run did not apply a catalog from the Puppet server,
-      :command:`simp bootstrap` reports ``SIMP Bootstrap Failed!`` and leaves the
-      Puppet agent disabled. Do not reboot. Fix the errors in the log and run
-      :command:`simp bootstrap` again. If you fix them without re-running
+      :command:`simp bootstrap` reports ``SIMP Bootstrap Failed!`` and leaves
+      the Puppet agent disabled. Do not reboot. Fix the errors in the log and
+      run :command:`simp bootstrap` again. If you fix them without re-running
       :command:`simp bootstrap`, run :command:`puppet agent --enable` before
       :command:`puppet agent -t`.
 

@@ -202,8 +202,8 @@ file. The other non-``cli::`` settings are written to
 |                                | ssh privileges                            |
 +--------------------------------+-------------------------------------------+
 | simp::sssd::client::\          | Type of LDAP server that SSSD clients     |
-| ldap_server_type               | use; *389ds* (the default on EL8 and      |
-|                                | later) or *plain* (OpenLDAP)              |
+| ldap_server_type               | use; *389ds* (the default on EL8+) or     |
+|                                | *plain* (OpenLDAP)                        |
 +--------------------------------+-------------------------------------------+
 | simp::yum::repo::\             | Whether to enable the SIMP-managed, OS    |
 | local_os_updates::enable_repo  | Update YUM repository that the SIMP ISO   |
@@ -286,10 +286,11 @@ configurations.
 |               | - Sets ``sssd::domains_entries`` to the SIMP-provided        |
 |               |   ``LDAP`` domain                                            |
 |               | - When ``simp::sssd::client::ldap_server_type`` is *389ds*   |
-|               |   (the default on EL8 and later), adds the                   |
+|               |   (the default on EL8+), adds the                            |
 |               |   ``simp_ds389::instances::accounts`` class to the SIMP      |
-|               |   server host YAML file, which sets up a 389 Directory       |
-|               |   Server accounts instance on the SIMP server                |
+|               |   server host YAML file, which sets up a                     |
+|               |   :term:`389 Directory Server` accounts instance on the SIMP |
+|               |   server                                                     |
 |               | - When ``simp::sssd::client::ldap_server_type`` is *plain*,  |
 |               |   adds the ``simp::server::ldap`` class and the hash of the  |
 |               |   user-supplied LDAP root password                           |
@@ -351,8 +352,9 @@ configurations.
 |               |   The template sets ``puppetdb::puppetdb_package`` and       |
 |               |   ``puppetdb::master::config::terminus_package`` to the      |
 |               |   OpenVox packages, ``openvoxdb`` and ``openvoxdb-termini``. |
-|               |   These only take effect if you enable PuppetDB, which SIMP  |
-|               |   does not deploy by default. See :ref:`ht-enable-puppetdb`. |
+|               |   These only take effect if you enable :term:`PuppetDB`,     |
+|               |   which SIMP does not deploy by default. See                 |
+|               |   :ref:`ht-enable-puppetdb`.                                 |
 |               | - Creates YAML file containing global data relevant to       |
 |               |   both the SIMP server and SIMP clients in the 'production', |
 |               |   environment,                                               |
@@ -421,21 +423,34 @@ generate a file ``/root/.simp/.simp_conf.yaml``.  This interim file (aka the
 Recovering from a Failed simp config
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-``simp config`` also keeps the safety-save file when one of its actions fails
-and it exits part way through, with only some of its actions applied. To
-recover:
+Some of :command:`simp config`'s actions are required for the rest:
+configuring the network, setting the hostname, creating the SIMP server's
+host YAML file, generating certificates, creating the local user, and copying
+its SSH authorized keys. When one of these fails, :command:`simp config`
+stops with an error, with only some of its actions applied, and keeps the
+safety-save file. To recover:
 
 #. Fix the problem reported in the error message or in the log file under
-   ``/root/.simp/``.
-#. Run the same ``simp config`` command again, with the same options and
-   answers file, if any.
-#. When ``simp config`` reports an interrupted session and asks
+   :file:`/root/.simp/`.
+#. Run the same :command:`simp config` command again, with the same options
+   and answers file, if any.
+#. When :command:`simp config` reports an interrupted session and asks
    ``Resume the session?``, answer ``yes`` to continue with the saved answers.
    Answering ``no`` deletes the safety-save file.
 
 You do not need ``--force-config`` to resume a session, even though the
 ``production`` environment now exists. To resume without the prompt, add
-``--accept-safety-save`` (``-S``). To ignore the safety-save file, add
-``--skip-safety-save`` (``-s``).
+``--accept-safety-save`` (``-S``).
+
+To start over instead, back up the ``production`` environment and run
+:command:`simp config --force-config --skip-safety-save` (``-s``).
+``--skip-safety-save`` alone stops with an error, because the ``production``
+environment exists.
+
+When any other action fails, :command:`simp config` does not stop. It reports
+the action as ``failed`` under ``Summary of Applied Changes``, finishes, and
+deletes the safety-save file, so there is no session to resume. Fix the
+problem by hand, or back up the ``production`` environment and run
+:command:`simp config --force-config`.
 
 .. todo simp bootstrap Actions
