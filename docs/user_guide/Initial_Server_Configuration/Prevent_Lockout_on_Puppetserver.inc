@@ -3,7 +3,8 @@
 Prevent Lockout from the SIMP Server during RPM Installation
 ------------------------------------------------------------
 
-By default, SIMP disables remote logins for all users.
+By default, SIMP denies logins to every user other than ``root``, system
+accounts included, unless a ``pam::access`` rule allows them.
 
 If console access is not available, and the administrative user's ``ssh``
 access has not yet been enabled permanently via Puppet, you must enable
