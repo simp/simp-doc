@@ -148,26 +148,203 @@ Cloud environments, such as AWS, Azure, OpenStack, and GCE do not need to follow
 the PXE model shown below. Likewise, pre-existing physical clients can be
 integrated into the SIMP environment using the method outlined in this section.
 
-The SIMP system contains a bootstrap script that is able to be downloaded from
-the server. You should examine the actual client application to determine if it
-meets your needs as written but, in general, it should be well suited most
-applications.
+The SIMP system contains a bootstrap script, :file:`bootstrap_simp_client`,
+that the client downloads from the server. You should examine the script to
+determine if it meets your needs as written but, in general, it should be well
+suited to most applications.
 
-The following invocation waits for the server to provide a signed PKI
-certificate prior to proceeding. This is the safest method but will hang if the
-client certificate is not signed.
+Complete each of the following steps in order.
 
-.. code-block:: bash
+.. _cm-serve-bootstrap-script:
 
-   curl -k -O https://<puppet.server.fqdn>/ks/bootstrap_simp_client
+Serve the Bootstrap Script from the Puppet Server
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-   # Use the puppet provided ruby for a guaranteed compatible version
-   /opt/puppetlabs/puppet/bin/ruby ./bootstrap_simp_client \
-     --puppet-server <puppet.server.fqdn> \
-     --puppet-ca <puppet.server.fqdn> \
-     --puppet-wait-for-cert 0 \
-     --debug
-     --print-stats
+:file:`bootstrap_simp_client` ships in :pupmod:`simp/simp` and is published in
+:file:`/var/www/ks` by the :code:`simp::server::kickstart` class. The default
+``simp`` scenario does not include that class, so nothing serves
+``/ks/bootstrap_simp_client`` until you add it. If you have already added
+:code:`simp::server::kickstart` for PXE booting (see
+:ref:`Setting_Up_Kickstart`), skip to :ref:`cm-prepare-existing-client`.
+
+Perform the following actions as ``root`` on the :term:`Puppet Server`:
+
+#. Add :code:`simp::server::kickstart` to the existing :code:`simp::classes`
+   list in the Puppet server's :term:`Hiera` file (by default
+   :file:`/etc/puppetlabs/code/environments/production/data/hosts/{puppet.your.domain}.yaml`).
+
+   :code:`simp::server::kickstart` also manages a DHCP server and a TFTP server
+   by default. If this server does not provide them for PXE booting, turn them
+   off:
+
+   .. code-block:: yaml
+
+      simp::classes:
+        - 'simp::server'
+        - 'simp::server::kickstart'
+
+      # Only when this server does not also provide DHCP and TFTP for PXE
+      # booting:
+      simp::server::kickstart::manage_dhcp: false
+      simp::server::kickstart::manage_tftpboot: false
+
+#. Run :command:`puppet agent -t`.
+
+The web server listens on port 443. When :code:`simp_options::firewall` is
+``true``, the firewall allows that port only from the networks in
+:code:`simp_options::trusted_nets`, so the client's address must be in that
+list.
+
+.. _cm-prepare-existing-client:
+
+Prepare the Client
+^^^^^^^^^^^^^^^^^^
+
+:file:`bootstrap_simp_client` configures and runs an existing Puppet agent; it
+does not install any packages. Before you run it:
+
+#. Make sure that the client's :term:`FQDN` resolves, forward and reverse, and
+   that the client can resolve the Puppet server (see `Configure DNS`_).
+
+#. Create the client's infrastructure keypair on the Puppet server, as
+   described in :ref:`Certificates`. Otherwise, the client's Puppet runs fail
+   to copy the keypair, and every resource that depends on it is skipped.
+
+#. As ``root`` on the client, enable the same :term:`EPEL`, :term:`OpenVox`
+   and SIMP repositories as the server (see
+   :ref:`gsg-installing_simp_from_a_repository`), using the same OpenVox major
+   version as the server. Then install the Puppet agent:
+
+   .. code-block:: bash
+
+      dnf install -y openvox-agent
+
+.. _cm-prevent-client-lockout:
+
+Prevent Lockout on the Client
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+On the server, ``simp config`` gives a local user ``ssh`` and ``sudo`` access
+(see :ref:`ug-prevent-lockout`), but it writes those settings only to the
+server's Hiera file. Nothing does the same for clients. By default, once
+:file:`bootstrap_simp_client` has run, SIMP on the client:
+
+* Uses ``pam_access`` to deny logins to users it does not explicitly allow,
+  for example through :code:`pam::access::users`. ``sudo`` checks the same
+  rules, so ``sudo`` in an ``ssh`` session that was already open fails with
+  ``sudo: PAM account management error: Permission denied``. Keeping an
+  ``ssh`` session open does not let you get back to ``root``.
+* Sets ``sshd``'s ``AuthorizedKeysFile`` to :file:`/etc/ssh/local_keys/%u`, so
+  keys in :file:`~/.ssh/authorized_keys` no longer work.
+* Applies the global ``useradd::securetty`` value that ``simp config`` wrote.
+  With its default (an empty list), ``root`` cannot log in at the console.
+
+To keep access through a local, non-root user (``userx`` in these examples),
+do the following **before** you run :file:`bootstrap_simp_client`.
+
+#. On the Puppet server, add the following to the client's Hiera file,
+   :file:`/etc/puppetlabs/code/environments/production/data/hosts/{client.fqdn}.yaml`.
+   To apply it to every client, use :file:`data/default.yaml` instead.
+
+   .. code-block:: yaml
+
+      # Add a PAM remote access rule
+      pam::access::users:
+        # The user to add
+        userx:
+          # Allow access from everywhere
+          origins:
+            - ALL
+
+      # Add sudo user rules
+      sudo::user_specifications:
+        # Any unique name
+        userx_su:
+          # The users to which to apply this sudo rule
+          user_list:
+            - userx
+          # The commands that the user is allowed to run
+          cmnd:
+            - ALL
+          # Whether or not the user must use a password. Use true if userx
+          # has a password.
+          passwd: false
+          options:
+            role: unconfined_r
+
+#. If ``userx`` logs in with an SSH key, copy the key to the SIMP-managed
+   location as ``root`` on the client:
+
+   .. code-block:: bash
+
+      mkdir -p /etc/ssh/local_keys
+      chmod 755 /etc/ssh/local_keys
+      cp ~userx/.ssh/authorized_keys /etc/ssh/local_keys/userx
+      chmod 644 /etc/ssh/local_keys/userx
+
+Bootstrap the Client
+^^^^^^^^^^^^^^^^^^^^
+
+#. As ``root`` on the client, download and run the bootstrap script:
+
+   .. code-block:: bash
+
+      curl -k -O https://<puppet.server.fqdn>/ks/bootstrap_simp_client
+
+      # Use the puppet provided ruby for a guaranteed compatible version
+      /opt/puppetlabs/puppet/bin/ruby ./bootstrap_simp_client \
+        --puppet-server <puppet.server.fqdn> \
+        --puppet-ca <puppet.server.fqdn> \
+        --debug \
+        --print-stats
+
+   Run :command:`/opt/puppetlabs/puppet/bin/ruby ./bootstrap_simp_client
+   --help` for the other options. The script writes a detailed log to
+   :file:`/root/puppet.bootstrap.log`.
+
+#. The script retries its Puppet runs until the client's certificate is
+   signed, for up to 30 minutes by default (``--max-seconds``). By default,
+   Puppet does not autosign certificates. As ``root`` on the Puppet server,
+   sign the client's certificate request:
+
+   .. code-block:: bash
+
+      puppetserver ca list
+      puppetserver ca sign --certname <puppet.agent.fqdn>
+
+   The script prints ``Puppet bootstrap successfully completed.`` when it
+   finishes.
+
+Verify Access and Reboot the Client
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. WARNING::
+
+   **DO NOT REBOOT THE CLIENT BEFORE VERIFYING USER ACCESS USING A NEW SSH
+   SESSION**
+
+#. With :pupmod:`simp/ssh` older than 11.0.3, ``sshd`` is not restarted when
+   SIMP changes its configuration. :command:`rpm -q pupmod-simp-ssh` on the
+   Puppet server shows the packaged version. If it is older than 11.0.3,
+   restart ``sshd`` as ``root`` on the client, so that the next step tests the
+   new configuration:
+
+   .. code-block:: bash
+
+      systemctl restart sshd
+
+#. Using a **NEW SSH SESSION** (do NOT close your working session):
+
+   * Log in to the client as ``userx``
+   * ``sudo su - root``
+
+   If either fails, do not reboot or log out of your working session until you
+   resolve the problem.
+
+#. Reboot the client to enact the kernel-level enforcement changes. The script
+   does not reboot the client itself.
+
+#. Log back in as ``userx`` and run ``sudo su - root`` to re-verify access.
 
 PXE Booting
 -----------
