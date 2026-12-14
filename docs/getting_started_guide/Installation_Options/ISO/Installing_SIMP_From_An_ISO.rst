@@ -192,6 +192,9 @@ Install as follows:
      password that you set during the installation to :file:`user.cfg`, so
      that password stops working once Puppet applies
      :pupmod:`simp/simp_grub`.
+     `simp/pupmod-simp-simp_grub#111
+     <https://github.com/simp/pupmod-simp-simp_grub/issues/111>`__ tracks
+     this.
    * On a host that does not apply :pupmod:`simp/simp_grub`, change the GRUB
      password with :command:`grub2-setpassword`.
 

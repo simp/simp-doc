@@ -65,8 +65,9 @@ Unlocking the Disk in Rescue Mode
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Rescue mode on the installation media cannot mount an encrypted install by
-itself.  If you choose ``1) Continue``, it asks for the disk passphrase.  The installer generated that passphrase, a random string
-of 256 characters, and never showed it, so you cannot type it.
+itself.  If you choose ``1) Continue``, it asks for the disk passphrase.  The
+installer generated that passphrase, a random string of 256 characters, and
+never showed it, so you cannot type it.
 `simp/simp-core#1068 <https://github.com/simp/simp-core/issues/1068>`__ tracks
 this.
 
