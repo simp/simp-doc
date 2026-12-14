@@ -201,7 +201,17 @@ Prepare the Client
 ^^^^^^^^^^^^^^^^^^
 
 :file:`bootstrap_simp_client` configures and runs an existing Puppet agent; it
-does not install any packages. Before you run it:
+does not install any packages.
+
+.. WARNING::
+
+   Unless SELinux is disabled on the client, :file:`bootstrap_simp_client`
+   runs :command:`fixfiles -f relabel`. That deletes everything in
+   :file:`/tmp`, including files of running services and users, and relabels
+   the whole filesystem, which can take a long time on a large one. Save
+   anything you need from :file:`/tmp` and plan a maintenance window.
+
+Before you run it:
 
 #. Make sure that the client's :term:`FQDN` resolves, forward and reverse, and
    that the client can resolve the Puppet server (see `Configure DNS`_).
@@ -236,15 +246,15 @@ server's Hiera file. Nothing does the same for clients. By default, once
   ``ssh`` session open does not let you get back to ``root``.
 * Sets ``sshd``'s ``AuthorizedKeysFile`` to :file:`/etc/ssh/local_keys/%u`, so
   keys in :file:`~/.ssh/authorized_keys` no longer work.
-* Applies the global ``useradd::securetty`` value that ``simp config`` wrote.
-  With its default (an empty list), ``root`` cannot log in at the console.
 
 To keep access through a local, non-root user (``userx`` in these examples),
 do the following **before** you run :file:`bootstrap_simp_client`.
 
 #. On the Puppet server, add the following to the client's Hiera file,
    :file:`/etc/puppetlabs/code/environments/production/data/hosts/{client.fqdn}.yaml`.
-   To apply it to every client, use :file:`data/default.yaml` instead.
+   :file:`data/default.yaml` applies to every host in the environment, so
+   settings there give ``userx`` access to every host. If you use it, give
+   ``userx`` a password and set ``passwd: true``.
 
    .. code-block:: yaml
 
@@ -290,6 +300,11 @@ Bootstrap the Client
    .. code-block:: bash
 
       curl -k -O https://<puppet.server.fqdn>/ks/bootstrap_simp_client
+
+      # -k skips the certificate check, so compare this checksum with the
+      # output of 'sha256sum /var/www/ks/bootstrap_simp_client' on the
+      # Puppet server before you run the script
+      sha256sum ./bootstrap_simp_client
 
       # Use the puppet provided ruby for a guaranteed compatible version
       /opt/puppetlabs/puppet/bin/ruby ./bootstrap_simp_client \
