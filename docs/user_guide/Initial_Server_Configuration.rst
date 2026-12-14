@@ -115,7 +115,7 @@ Configuring the SIMP Server
 
 #. If :command:`simp config` configured a local user to prevent lockout, verify
    that user's access before you reboot, as described in
-   :ref:`ug-prevent-lockout-verify-access`.
+   :ref:`Verify user access <ug-prevent-lockout-verify-user-access>`.
 
 #. Run :command:`reboot` to restart your system and apply the necessary kernel
    configuration items.

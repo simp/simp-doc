@@ -117,7 +117,9 @@ Resume Bootstrap Operation and Verify User Access
    * ``rm /root/.simp/simp_bootstrap_start_lock``
    * ``simp bootstrap``
 
-#. Verify user access
+.. _ug-prevent-lockout-verify-user-access:
+
+2. Verify user access
 
    * Using a **NEW SSH SESSION OR TERMINAL** (do NOT close your working
      session)
@@ -125,13 +127,13 @@ Resume Bootstrap Operation and Verify User Access
      * Log in as ``userx``
      * ``sudo su - root``
 
-  .. WARNING::
+   .. WARNING::
 
-     If your new user cannot ssh into the server and sudo to ``root``
+      If your new user cannot ssh into the server and sudo to ``root``
 
-     * DO NOT reboot the server until you resolve the problem!
-     * DO NOT log out of your primary work terminal until you resolve the
-       problem!
+      * DO NOT reboot the server until you resolve the problem!
+      * DO NOT log out of your primary work terminal until you resolve the
+        problem!
 
 Finalization
 ^^^^^^^^^^^^
