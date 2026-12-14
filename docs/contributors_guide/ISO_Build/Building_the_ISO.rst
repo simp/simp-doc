@@ -205,6 +205,11 @@ The :file:`reposync/SimpRepos` directory now holds the ``epel``, ``openvox``
 and ``SIMP`` repositories, and ``CRB`` on EL8.  These are the names that the
 :file:`DVD/ks/dvd/auto.cfg` kickstart expects, so don't rename them.
 
+The :command:`mv` commands empty the release directory in
+:file:`/tmp/_download_path`.  Before you fill a new :file:`reposync` directory,
+for example for another build, repeat "Copy the Packages Into the Build
+Container" in :ref:`gsg-mirroring_packages`.
+
 Modifying the Repositories (Optional)
 """""""""""""""""""""""""""""""""""""
 

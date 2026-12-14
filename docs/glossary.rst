@@ -329,9 +329,8 @@ Glossary of Terms
       Commerce pursuant to the Federal Information Security Management Act
       (FISMA)
 
-      The particular standards of note in SIMP are:
+      The standard of note in SIMP is:
 
-      * `FIPS 140-2 <http://csrc.nist.gov/publications/fips/fips140-2/fips1402.pdf>`__
       * `FIPS 140-3 <https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.140-3.pdf>`__
 
       Source: `FIPS Publications <https://csrc.nist.gov/publications/fips>`__
