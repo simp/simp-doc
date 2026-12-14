@@ -59,6 +59,90 @@ loads will be able to boot successfully.
    Please be aware that **all** characters in the ``/etc/.cryptcreds`` file are
    part of the password. The lack of a trailing newline is **very** important.
 
+.. _ig-disk-encryption-rescue:
+
+Unlocking the Disk in Rescue Mode
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Rescue mode on the installation media asks for the disk passphrase before it
+mounts the installed system.  The installer generated that passphrase, a
+random string of 256 characters, and never showed it, so you cannot type it.
+The copy of :file:`/etc/.cryptcreds` in the :term:`initrd` files in the
+unencrypted :file:`/boot` partition unlocks the disk instead.  Extract it from
+the rescue shell:
+
+#. Boot the installation media in rescue mode.  When rescue mode offers to
+   find and mount the installed system, choose ``3) Skip to shell``.
+
+#. List the partitions:
+
+   .. code-block:: bash
+
+      lsblk -f
+
+   The encrypted partition has the ``FSTYPE`` ``crypto_LUKS``.  The
+   :file:`/boot` partition is the ``ext4`` partition on the same disk.
+
+#. Mount the :file:`/boot` partition.  Replace ``/dev/sda2`` with the
+   :file:`/boot` partition from the :command:`lsblk` output:
+
+   .. code-block:: bash
+
+      mkdir -p /mnt/boot
+      mount -o ro /dev/sda2 /mnt/boot
+
+#. Pick the newest initrd of an installed kernel, and check how it
+   starts:
+
+   .. code-block:: bash
+
+      img=$(ls -v /mnt/boot/initramfs-*.$(arch).img | tail -n 1)
+      head -c 6 "$img"; echo
+
+   If the output is ``070701``, the image starts with an uncompressed early
+   microcode archive.  Skip that archive and extract the key from the
+   compressed archive after it:
+
+   .. code-block:: bash
+
+      ( cpio -t > /dev/null; zcat | cpio -i --to-stdout etc/.cryptcreds ) \
+        < "$img" > /tmp/cryptcreds
+
+   For any other output, extract the key directly:
+
+   .. code-block:: bash
+
+      zcat "$img" | cpio -i --to-stdout etc/.cryptcreds > /tmp/cryptcreds
+
+   :file:`/tmp/cryptcreds` must not be empty.  If :command:`zcat` reports
+   ``not in gzip format``, the image is compressed with ``zstd``.  Run the
+   same command with :command:`zstdcat` in place of :command:`zcat`.  The EL8
+   and EL9 installation media include :command:`zstdcat`, but the EL10 media
+   do not.
+
+#. Unlock the encrypted partition and activate its logical volumes.  Replace
+   ``/dev/sda3`` with the ``crypto_LUKS`` partition:
+
+   .. code-block:: bash
+
+      cryptsetup luksOpen --key-file /tmp/cryptcreds /dev/sda3 luks-root
+      vgchange -ay
+
+#. Mount the root file system and change into it:
+
+   .. code-block:: bash
+
+      mkdir -p /mnt/sysroot
+      mount /dev/VolGroup00/RootVol /mnt/sysroot
+      for fs in dev proc sys; do mount --bind /$fs /mnt/sysroot/$fs; done
+      chroot /mnt/sysroot
+
+   ``VolGroup00/RootVol`` is the root logical volume of the default SIMP
+   partitioning.  Run :command:`lvs` to list the logical volumes.
+
+:file:`/tmp/cryptcreds` is in the memory of the installation environment, and
+it is gone after you restart.
+
 Replacing the Current Password
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

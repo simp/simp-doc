@@ -129,8 +129,8 @@ Install as follows:
         mode, as described in the last step below.
 
       On every release, if the GRUB password cannot be read, the installer
-      prints a warning and finishes without one.  Set it later with
-      :command:`grub2-setpassword`.
+      prints a warning and finishes without one.  Set it later, as described
+      in the last step below.
 
    .. NOTE::
 
@@ -158,8 +158,40 @@ Install as follows:
      * **BIOS on EL8 and EL9:** the SIMP ISO's BIOS boot menu has no rescue
        entry.  Boot the OS vendor's installation media and use its rescue
        option.
-   * To change the GRUB password later, run :command:`grub2-setpassword`, or
-     manage it with the :pupmod:`simp/simp_grub` module.  See
-     :ref:`Managing GRUB Users <grub_user_management>` for more information.
+
+     On an encrypted install, which the default ``simp`` and ``linux-min``
+     boot options create, rescue mode cannot mount the system: it asks for
+     the disk passphrase, and the installer never shows it.  Choose
+     ``3) Skip to shell`` and unlock the disk with the key in :file:`/boot`,
+     as described in :ref:`ig-disk-encryption-rescue`.  See
+     :ref:`ig-disk-encryption` for how the key is stored.  Rescue mode mounts
+     an unencrypted install, such as one from a ``-nocrypt`` boot option, by
+     itself.
+   * By default, the next step, :command:`simp config`, adds the
+     :pupmod:`simp/simp_grub` module to the SIMP server with a GRUB password,
+     and Puppet manages the GRUB password from then on.  To change it, set
+     ``simp_grub::password`` in the SIMP server's host YAML file,
+     :file:`/etc/puppetlabs/code/environments/production/data/hosts/<server_fqdn>.yaml`,
+     where :command:`simp config` wrote it.  Generate the hash with:
+
+     .. code-block:: bash
+
+        grub2-mkpasswd-pbkdf2
+
+     Use the part of the output that starts with ``grub.pbkdf2.sha512.``.
+     :pupmod:`simp/simp_grub` also accepts the password in plain text and
+     hashes it itself, but then the plain-text password is stored in Hiera.
+     The new password takes effect on the next Puppet run.
+
+     Don't use :command:`grub2-setpassword` on a host that applies
+     :pupmod:`simp/simp_grub`.  It writes the password to :file:`user.cfg`,
+     but :pupmod:`simp/simp_grub` sets the GRUB superuser and its password in
+     :file:`/etc/grub.d/02_puppet_managed_users`, which comes later in
+     :file:`grub.cfg` and replaces it.
+   * On a host that does not apply :pupmod:`simp/simp_grub`, change the GRUB
+     password with :command:`grub2-setpassword`.
+
+   See :ref:`Managing GRUB Users <grub_user_management>` for more information
+   about :pupmod:`simp/simp_grub`.
 
 .. include:: ../jump_to_config.inc
