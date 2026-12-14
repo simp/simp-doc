@@ -78,9 +78,10 @@ Setup Your Build Container
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 SIMP needs to be built using the **exact same distribution** that the ISO
-targets.  The examples below use EL8, the only release that the ISO build
-supports so far.  Images for EL9 and EL10 are published as well: change
-``el8`` to ``el9`` or ``el10``.
+targets.  The ISO build supports EL8 and EL9, and the examples below use EL8.
+Images for EL9 and EL10 are published as well: change ``el8`` to ``el9`` or
+``el10``.  :ref:`gsg-building_simp_from_source` explains why you can't build
+an EL10 ISO yet.
 
 The build images run as ``build_user`` and have :github:`simp/simp-core`
 cloned into :file:`/home/build_user/simp-core`.  They have Ruby 3.2 (OpenVox 8)

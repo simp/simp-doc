@@ -11,15 +11,17 @@ Please have your environment prepared as specified by
 accordance with :ref:`gsg-mirroring_packages` before continuing.
 
 All of the following items assume that you are running as ``build_user`` in the
-build container from :ref:`gsg-environment_preparation`.  The examples use EL8,
-because EL8 is the only release that has a :file:`release_mappings.yaml` and a
-mirroring configuration so far.
+build container from :ref:`gsg-environment_preparation`.  The examples use EL8.
+To build an EL9 ISO, use the EL9 build container and change ``8`` to ``9`` in
+the paths and commands.
 
 .. WARNING::
 
-   The ISO build for EL9 and EL10 is not ready yet.  :github:`simp/simp-core`
-   has kickstart files for them, but no :file:`release_mappings.yaml` or
-   mirroring configuration.  See `simp-core#963`_.
+   You can't build an EL10 ISO yet.  :github:`simp/simp-core` has an EL10
+   :file:`release_mappings.yaml` and mirroring configuration, but EL10
+   installation media have no :file:`isolinux` or :file:`efiboot.img` for
+   :github:`simp/rubygem-simp-rake-helpers` to boot the ISO from.  See
+   `simp-rake-helpers#287`_.
 
 Download the RHEL installation media:
 
@@ -87,12 +89,21 @@ Check out your desired branch of SIMP:
 
    git checkout master
 
-Run ``bundle`` to make sure that all of the build tools and dependencies are
-installed and up to date:
+Update the build tools and dependencies, such as
+:github:`simp/rubygem-simp-rake-helpers`.  The build image has a
+:file:`Gemfile.lock` from when the image was built, and
+:command:`bundle install` keeps the versions that it locks.
+:command:`bundle update` installs the newest versions that the
+:file:`Gemfile` of the version you checked out allows:
 
 .. code-block:: bash
 
-   bundle install
+   bundle update
+
+Pulling a current build image, as described in
+:ref:`gsg-environment_preparation`, also gets you current build tools.  The
+images are rebuilt every week, so build tools released since the last image
+still need :command:`bundle update`.
 
 Make an ``ISO`` directory, and copy in the RHEL installation media:
 
@@ -190,21 +201,9 @@ You can now add the repositories that you mirrored in
    mv /tmp/_download_path/*/AppStream reposync
    mv /tmp/_download_path/*/* reposync/SimpRepos
 
-At this point, the :file:`reposync/SimpRepos` directory may contain both a :file:`puppet`
-and :file:`puppet6` directory. If you wish to use ``puppet`` version 6 by
-default, move the :file:`puppet` directory to :file:`puppet7` and rename
-:file:`puppet6` to :file:`puppet`.
-
-.. WARNING::
-
-   SIMP 7 runs on :term:`OpenVox`, but the EL8 mirroring configuration still
-   mirrors Puppet 6 and Puppet 7.  This step changes when the configuration
-   moves to the OpenVox repositories.  See `simp-core#963`_.
-
-.. code-block:: bash
-
-   mv reposync/puppet reposync/puppet7
-   mv reposync/puppet6 reposync/puppet
+The :file:`reposync/SimpRepos` directory now holds the ``epel``, ``openvox``
+and ``SIMP`` repositories, and ``CRB`` on EL8.  These are the names that the
+:file:`DVD/ks/dvd/auto.cfg` kickstart expects, so don't rename them.
 
 Modifying the Repositories (Optional)
 """""""""""""""""""""""""""""""""""""
@@ -320,4 +319,4 @@ Please see the `Red Hat Guide to Configuring Yum and Yum Repositories`_ for
 additional information.
 
 .. _Red Hat Guide to Configuring Yum and Yum Repositories: https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/8/html/8.3_release_notes/distribution-of-content-in-rhel-8#package_management_with_yum_dnf
-.. _simp-core#963: https://github.com/simp/simp-core/issues/963
+.. _simp-rake-helpers#287: https://github.com/simp/rubygem-simp-rake-helpers/issues/287
