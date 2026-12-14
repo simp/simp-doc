@@ -17,7 +17,7 @@ Scenario 1:
   no other user account) is available.
 
     * This generally occurs when SIMP is installed from RPM and the user accepts
-      ``simp config``'s default value for ``useradd:securetty`` (an empty array).
+      ``simp config``'s default value for ``useradd::securetty`` (an empty array).
 
 Scenario 2:
   Console access is not available, and the administrative user's ``ssh``
@@ -115,6 +115,8 @@ you must address them before removing the file.
     bootstrapping. Fix your yum repository configuration and then verify the
     fix using the verification instructions in the lock message.
 
+.. _ug-prevent-lockout-verify-access:
+
 Resume Bootstrap Operation and Verify User Access
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -127,18 +129,6 @@ Resume Bootstrap Operation and Verify User Access
 
    * ``rm /root/.simp/simp_bootstrap_start_lock``
    * ``simp bootstrap``
-   * ``puppet agent -t``
-
-   The following items are not failures and can be ignored. All other errors or
-   warnings should be addressed prior to proceeding:
-
-     * Reboot notifications.
-     * Warning/errors related to modules that manage services you have not
-       completely set up, such as ``named``.
-     * ``svckill`` warnings regarding services found that would be killed if
-       ``svckill::mode`` was set to ``enforcing``.
-
-       * See :ref:`Services_dying`.
 
 #. Verify user access
 
@@ -162,6 +152,22 @@ Finalization
 Reboot your system to enact the kernel-level enforcement changes:
 
 * ``reboot``
+
+After the system restarts, complete the bootstrap process:
+
+* ``puppet agent -t``
+
+The Puppet server may take a few minutes to accept agent connections after
+boot. The following items are not failures and can be ignored. All other errors
+or warnings should be addressed:
+
+  * Reboot notifications.
+  * Warning/errors related to modules that manage services you have not
+    completely set up, such as ``named``.
+  * ``svckill`` warnings regarding services found that would be killed if
+    ``svckill::mode`` was set to ``enforcing``.
+
+    * See :ref:`Services_dying`.
 
 Re-verify system access:
 
