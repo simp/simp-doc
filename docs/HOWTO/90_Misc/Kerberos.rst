@@ -52,8 +52,8 @@ user that is **probably** appropriate for your organization.
 
 .. code-block:: puppet
 
-   krb5_acl { "${facts['domain']}_admin":
-     principal       => "*/admin@${facts['domain']}",
+   krb5_acl { "${facts['networking']['domain']}_admin":
+     principal       => "*/admin@${facts['networking']['domain']}",
      operation_mask  => '*'
    }
 

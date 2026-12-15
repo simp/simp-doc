@@ -55,8 +55,8 @@ The following is an example agent address:
 
    ---
    simp_snmpd::agentaddress:
-     - upd:161
-     - tcp:%{facts.fqdn}:161
+     - udp:161
+     - tcp:%{facts.networking.fqdn}:161
 
 
 If ``simp_options::firewall`` is turned on, ``simp-simp_snmpd``  will
