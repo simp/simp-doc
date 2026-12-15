@@ -106,9 +106,11 @@ Install as follows:
 
 #. Near the end of the installation, the installer switches to a text console.
    On an encrypted install, it first asks for a disk recovery passphrase, which
-   rescue mode needs to unlock the disk.  Press :kbd:`Enter` to skip it.  See
-   :ref:`ig-disk-encryption-recovery` for the rules it must meet, and for how to
-   add one later.  The installer then asks for two passwords:
+   lets rescue mode unlock the disk without extracting the key from
+   :file:`/boot`.  The passphrase must meet the password rules in step a below,
+   and can only have ASCII characters.  Press :kbd:`Enter` to skip it.  To add
+   one later, see :ref:`ig-disk-encryption-recovery`.  The installer then asks
+   for two passwords:
 
    a. The password for the local ``simp`` user.  The ``root`` account has no
       password and is locked, so ``simp`` is the account you log in with.

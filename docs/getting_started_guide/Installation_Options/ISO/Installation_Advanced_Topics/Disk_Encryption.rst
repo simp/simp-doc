@@ -72,17 +72,18 @@ for the passphrase.
 
 An encrypted install from the ISO asks for the passphrase on the console,
 before it asks for the ``simp`` and GRUB passwords.  The passphrase must meet
-the same rules as the ``simp`` password, which the prompt lists, and can only
-have ASCII letters, digits, symbols and spaces.  It is not stored anywhere else,
-so keep a copy in a secure place off the system.
+the same rules as the ``simp`` password, which the prompt and
+:ref:`gsg-iso-installing_the_os` list, and can only have ASCII letters, digits,
+symbols and spaces.  It is not stored anywhere else, so keep a copy in a secure
+place off the system.
 
 These systems have no recovery passphrase until you add one:
 
-* **Unattended installs:** with both ``simp_password_hash`` and
-  ``simp_grub_password_hash`` on the boot command line, the installer does not
+* Unattended installs, with both ``simp_password_hash`` and
+  ``simp_grub_password_hash`` on the boot command line.  The installer does not
   ask for the passphrase, and no boot parameter sets it.
 * Installs where someone pressed :kbd:`Enter` at the prompt to skip it.
-* Network (PXE) installs that use ``simp_disk_crypt``.
+* Network (:term:`PXE`) installs that use ``simp_disk_crypt``.
 * Systems installed from an ISO that did not have this prompt.
 
 In the first two cases, the installer also records a warning, and the command
@@ -133,8 +134,8 @@ If the system has a :ref:`disk recovery passphrase
 <ig-disk-encryption-recovery>`, boot the installation media in rescue mode,
 choose ``1) Continue``, and type the passphrase when it asks for the disk
 passphrase.  Rescue mode mounts the system under :file:`/mnt/sysroot`.  Run
-:command:`chroot /mnt/sysroot`, and go to the step below that makes your
-changes.
+:command:`chroot /mnt/sysroot`, and then follow the list below from the step
+"Make your changes" to the end.
 
 Without a recovery passphrase, rescue mode cannot mount an encrypted install by
 itself.  The copy of :file:`/etc/.cryptcreds` in the :term:`initrd` files in the
