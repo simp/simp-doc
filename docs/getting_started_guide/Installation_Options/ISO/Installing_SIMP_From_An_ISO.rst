@@ -177,9 +177,7 @@ Install as follows:
    * By default, the next step, :command:`simp config`, adds the
      :pupmod:`simp/simp_grub` module to the SIMP server with a new, generated
      GRUB password, and Puppet manages the GRUB password from then on.  The
-     generated password replaces the one you set during the installation
-     (`simp/rubygem-simp-cli#271
-     <https://github.com/simp/rubygem-simp-cli/issues/271>`__).
+     generated password replaces the one you set during the installation.
      To change it, set ``simp_grub::password`` in the SIMP server's host YAML
      file,
      :file:`/etc/puppetlabs/code/environments/production/data/hosts/<server_fqdn>.yaml`,
