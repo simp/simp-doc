@@ -1,0 +1,121 @@
+.. _upgrade-6.6.0-to-7.0.0:
+
+Upgrading from SIMP-6.6.0 to SIMP-7.0.0
+---------------------------------------
+
+.. contents:: :local:
+   :depth: 3
+
+.. _upgrade-7.0.0-compliance-engine:
+
+Enable the Compliance Engine in Existing Environments
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+In SIMP 7.0.0, many SIMP modules only install their packages unless the
+``simp:defaults`` compliance profile is enforced. New environments enforce
+it. Existing environments do not, so they stop applying SIMP settings after
+the upgrade until you make the changes below.
+
+.. IMPORTANT::
+
+   * Use an environment that no node is assigned to, and move nodes to it only
+     after the last step passes. A node that runs Puppet partway through loses
+     its SIMP settings.
+   * Do these steps in order. If :file:`hiera.yaml` uses the Compliance Engine
+     before the ``compliance_engine`` module is installed, every Hiera lookup
+     in the environment fails.
+
+These steps use an environment named ``test``. If you use a control repository,
+make the changes on the branch for that environment and deploy it, because
+:term:`r10k` overwrites changes made directly to the deployed files.
+
+#. Deploy the modules as usual. The ``compliance_engine`` module is included
+   with SIMP 7.0.0. If you use a control repository, add it to your
+   :file:`Puppetfile`:
+
+   .. code-block:: ruby
+
+      mod 'simp-compliance_engine',
+        :git => 'https://github.com/simp/rubygem-simp-compliance_engine',
+        :tag => '2.0.0'
+
+   Check that it is installed:
+
+   .. code-block:: sh
+
+      ls /etc/puppetlabs/code/environments/test/modules/compliance_engine
+
+#. Remove the settings for two modules that SIMP 7.0.0 no longer includes.
+   Catalogs fail to compile until you do.
+
+   * ``compliance_markup``: in the environment's :file:`manifests/site.pp`,
+     delete ``include compliance_markup`` and the line that sets
+     ``$compliance_profile``.
+   * ``haveged``, replaced by ``rngd``: wherever your Hiera data sets
+     ``simp_options::haveged: true``, replace that line with the lines below.
+     Check the scenario file and the files in :file:`data/hosts`.
+
+   .. code-block:: yaml
+
+      pupmod::rngd: true
+      rngd::service_ensure: running
+      rngd::service_enable: true
+
+#. Add this to the end of the ``hierarchy`` in the environment's
+   :file:`hiera.yaml`:
+
+   .. code-block:: yaml
+
+        - name: SIMP Compliance Engine
+          lookup_key: compliance_engine::enforcement
+
+   It must be last, so that your own Hiera data still overrides the profile.
+   If you have a ``compliance_markup::enforcement`` level, remove it.
+
+#. Add this to the environment's :file:`data/scenarios/<scenario>.yaml`, where
+   ``<scenario>`` is your ``simp_scenario`` (``simp``, ``simp_lite`` or
+   ``poss``):
+
+   .. code-block:: yaml
+
+      lookup_options:
+        compliance_engine::enforcement:
+          merge: unique
+
+      compliance_engine::enforcement:
+        - simp:defaults
+
+   The ``lookup_options`` entry keeps ``simp:defaults`` enforced on hosts that
+   list other profiles in their own Hiera data.
+
+#. If your Hiera data sets ``compliance_markup::enforcement``, rename the key to
+   ``compliance_engine::enforcement``. The Compliance Engine ignores the old
+   key, so those profiles are no longer enforced until you do.
+
+   Replace ``disa_stig`` with the profile for your system's MAC level and
+   classification:
+
+   * ``disa:mac-1:classified``, ``disa:mac-1:sensitive``, ``disa:mac-1:public``
+   * ``disa:mac-2:classified``, ``disa:mac-2:sensitive``, ``disa:mac-2:public``
+   * ``disa:mac-3:classified``, ``disa:mac-3:sensitive``, ``disa:mac-3:public``
+
+   These profiles only have settings for RHEL and Oracle Linux.
+
+   For example:
+
+   .. code-block:: yaml
+
+      compliance_engine::enforcement:
+        - disa:mac-1:classified
+
+   If you set it in the same file as ``simp:defaults``, use one list with
+   ``simp:defaults`` last. The first profile in the list wins.
+
+#. On the SIMP server, check that Hiera now returns a value from
+   ``simp:defaults``. This one tells SIMP to start ``auditd`` at boot:
+
+   .. code-block:: sh
+
+      puppet lookup --compile --environment test auditd::service_enable
+
+   It should print ``true``.
