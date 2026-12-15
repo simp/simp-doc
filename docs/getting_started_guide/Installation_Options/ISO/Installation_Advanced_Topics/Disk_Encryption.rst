@@ -79,11 +79,16 @@ place off the system.
 
 These systems have no recovery passphrase until you add one:
 
-* Unattended installs, with both ``simp_password_hash`` and
-  ``simp_grub_password_hash`` on the boot command line.  The installer does not
-  ask for the passphrase, and no boot parameter sets it.
+* :ref:`Unattended installs <gsg-iso-unattended-installs>`, with both
+  ``simp_password_hash`` and ``simp_grub_password_hash`` on the boot command
+  line.  The installer does not ask for the passphrase, and no boot parameter
+  sets it.
 * Installs where someone pressed :kbd:`Enter` at the prompt to skip it.
-* Network (:term:`PXE`) installs that use ``simp_disk_crypt``.
+* Network (:term:`PXE`) installs that use ``simp_disk_crypt``.  The
+  :file:`pupclient_x86_64.cfg` and :file:`simp_server_x86_64.cfg` kickstart
+  files do not ask for a recovery passphrase.
+  `simp/simp-core#1085 <https://github.com/simp/simp-core/issues/1085>`__
+  tracks this.
 * Systems installed from an ISO that did not have this prompt.
 
 In the first two cases, the installer also records a warning, and the command
@@ -205,6 +210,24 @@ the rescue shell:
 
       cryptsetup luksOpen --key-file /tmp/cryptcreds "$luks" luks-root
       vgchange -ay
+
+#. Add a recovery passphrase, so that next time you can choose
+   ``1) Continue`` instead of following these steps:
+
+   .. code-block:: bash
+
+      cryptsetup luksAddKey --pbkdf pbkdf2 --key-file /tmp/cryptcreds "$luks"
+
+   :command:`cryptsetup` asks for the new passphrase twice.  Choose one that
+   meets the rules in :ref:`ig-disk-encryption-recovery`, and keep a copy in a
+   secure place off the system.  Here :command:`cryptsetup` checks it only
+   against the installation media's own password policy, which is weaker than
+   SIMP's, so check it against those rules yourself.
+
+   Rescue mode does not run in :term:`FIPS` mode, so without
+   ``--pbkdf pbkdf2``, :command:`cryptsetup` would protect the passphrase with
+   Argon2, which is not FIPS compliant.  The installer uses PBKDF2 for the same
+   reason.
 
 #. Mount the root file system and change into it:
 
