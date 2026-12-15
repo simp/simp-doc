@@ -140,6 +140,14 @@ Configuring the SIMP Server
       created. Without it, :command:`simp bootstrap` stops to ask whether to
       remove them.
 
+      Add any other options that you used for the first run, because
+      :command:`simp bootstrap` does not remember them. For example, if you
+      used ``-w 10``:
+
+      .. code:: bash
+
+         simp bootstrap -w 10 --no-remove_ssldir
+
       If you fix the errors without re-running :command:`simp bootstrap`, run
       :command:`puppet agent --enable` before :command:`puppet agent -t`.
 
@@ -179,7 +187,9 @@ Puppet server may take a few minutes to accept agent connections after boot.
      first run after the reboot. Run the command again.
    * ``1``: the run failed, or did not start. Right after a reboot, the Puppet
      server may not be ready, or another Puppet run may be in progress. Wait a
-     few minutes and run the command again.
+     few minutes and run the command again. If it still exits ``1``, fix the
+     errors in the output first. If the output says that the agent is
+     disabled, run :command:`puppet agent --enable`.
    * ``4`` or ``6``: something failed. Fix the errors in the output and run the
      command again.
 

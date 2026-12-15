@@ -154,8 +154,6 @@ are not failures and can be ignored. All other errors or warnings should be
 addressed:
 
   * Reboot notifications.
-  * Warning/errors related to modules that manage services you have not
-    completely set up, such as ``named``.
   * ``svckill`` warnings regarding services found that would be killed if
     ``svckill::mode`` was set to ``enforcing``.
 
