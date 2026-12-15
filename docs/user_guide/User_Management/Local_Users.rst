@@ -76,7 +76,7 @@ Local User Account
 
      sudo::user_specification { $_local_account_user:
        user_list => [$_local_account_user],
-       host_list => [$::fqdn],
+       host_list => [$facts['networking']['fqdn']],
        runas     => 'root',
        cmnd      => ['/bin/cat /var/log/app.log'],
        passwd    => false
@@ -146,7 +146,7 @@ Service Account
 
      sudo::user_specification { $_svc_account_user:
        user_list => [$_svc_account_user],
-       host_list => [$facts['fqdn']],
+       host_list => [$facts['networking']['fqdn']],
        runas     => 'root',
        cmnd      => ['/bin/cat /var/log/app.log'],
        passwd    => false
