@@ -148,8 +148,10 @@ After the system restarts, complete the bootstrap process:
 * ``puppet agent -t``
 
 The Puppet server may take a few minutes to accept agent connections after
-boot. The following items are not failures and can be ignored. All other errors
-or warnings should be addressed:
+boot. To check that the server is done, see
+:ref:`ug-initial_server_configuration-confirm_converged`. The following items
+are not failures and can be ignored. All other errors or warnings should be
+addressed:
 
   * Reboot notifications.
   * Warning/errors related to modules that manage services you have not

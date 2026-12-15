@@ -60,6 +60,27 @@ Configuring the SIMP Server
 
        * Press *Enter* to keep the recommended value or enter your desired value.
 
+   * Check these recommended values before you accept them:
+
+     * **Hostname** (``cli::network::hostname``): enter the server's real
+       :term:`FQDN`. An ISO install sets the temporary name
+       ``puppet.change.me``, and :command:`simp config` can recommend it. If
+       you accept it, the server's Puppet certificates are created for that
+       name.
+     * **Whether to configure the network interface**
+       (``cli::network::set_up_nic``): the recommended value is ``yes``.
+
+       * ``yes`` configures the interface and resets it, which can drop an SSH
+         session that uses it. The next question asks for ``static`` or
+         ``dhcp``, and recommends ``static``. To use DHCP, enter ``dhcp``.
+       * ``no`` leaves the interface as it is. :command:`simp config` still
+         asks for the hostname and the address settings, and still sets the
+         hostname.
+
+     * **IP address, netmask, gateway and DNS servers**: the recommended values
+       come from the running system. Make sure that they are the ones the
+       server will keep.
+
    * For more details about :command:`simp config`'s installation variables
      and actions, see :ref:`gsg-advanced-configuration`.
 
@@ -109,9 +130,18 @@ Configuring the SIMP Server
       If the last Puppet run did not apply a catalog from the Puppet server,
       :command:`simp bootstrap` reports ``SIMP Bootstrap Failed!`` and leaves
       the Puppet agent disabled. Do not reboot. Fix the errors in the log and
-      run :command:`simp bootstrap` again. If you fix them without re-running
-      :command:`simp bootstrap`, run :command:`puppet agent --enable` before
-      :command:`puppet agent -t`.
+      run :command:`simp bootstrap` again:
+
+      .. code:: bash
+
+         simp bootstrap --no-remove_ssldir
+
+      ``--no-remove_ssldir`` keeps the Puppet certificates that the first run
+      created. Without it, :command:`simp bootstrap` stops to ask whether to
+      remove them.
+
+      If you fix the errors without re-running :command:`simp bootstrap`, run
+      :command:`puppet agent --enable` before :command:`puppet agent -t`.
 
 #. If you set up a local user to prevent lockout, either through
    :command:`simp config` or by hand as described in :ref:`ug-prevent-lockout`,
@@ -121,14 +151,60 @@ Configuring the SIMP Server
 #. Run :command:`reboot` to restart your system and apply the necessary kernel
    configuration items.
 
-#. After the system restarts, run :command:`puppet agent -t` to complete the
-   bootstrap process. The Puppet server may take a few minutes to accept agent
-   connections after boot.
+#. After the system restarts, complete the bootstrap process and confirm that
+   the server converged, as described in
+   :ref:`ug-initial_server_configuration-confirm_converged`.
 
 After rebooting, SIMP-managed security settings have been applied and the SIMP server is ready for
 site-specific configuration.
 
 To ``su`` to ``root`` from the  ``simp`` user, you must now use :command:`sudo su - root`.
+
+.. _ug-initial_server_configuration-confirm_converged:
+
+Confirming That the Server Converged
+------------------------------------
+
+The server has converged when a Puppet run has nothing left to change. The
+Puppet server may take a few minutes to accept agent connections after boot.
+
+#. Run the Puppet agent and print its exit code:
+
+   .. code:: bash
+
+      puppet agent -t; echo "exit code: $?"
+
+   * ``0``: nothing changed and nothing failed. The server has converged.
+   * ``2``: Puppet made changes and they all succeeded. This is normal for the
+     first run after the reboot. Run the command again.
+   * ``1``: the run failed, or did not start. Right after a reboot, the Puppet
+     server may not be ready, or another Puppet run may be in progress. Wait a
+     few minutes and run the command again.
+   * ``4`` or ``6``: something failed. Fix the errors in the output and run the
+     command again.
+
+   Repeat until the exit code is ``0``.
+
+#. Check that no services failed. This command prints nothing when there are no
+   failed units:
+
+   .. code:: bash
+
+      systemctl --failed --no-pager --no-legend
+
+These results are expected on a new server:
+
+* Puppet warns ``svckill: Would have killed:`` and lists services, such as
+  ``smartd.service``. ``svckill::mode`` defaults to ``warning``, so Puppet only
+  reports these services and does not stop them. The warning does not affect
+  the exit code. See :ref:`Services_dying`.
+* The ``rngd`` service is inactive when the system is in :term:`FIPS` mode. Its
+  systemd unit does not start in FIPS mode, and :command:`systemctl status
+  rngd` shows that a start condition was not met.
+
+If Puppet makes the same change on every run, the exit code never reaches
+``0``. That is a defect. Report it, with the output of the run, as
+described in :ref:`help-public-resources`.
 
 Next Steps
 ----------
