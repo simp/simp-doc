@@ -11,98 +11,59 @@ Upgrading from SIMP-6.6.0 to SIMP-7.0.0
 Enable the Compliance Engine in Existing Environments
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In SIMP 7.0.0, many SIMP modules only install their packages when they are
-included. The settings they used to apply now come from the ``simp:defaults``
-compliance profile, which the Compliance Engine enforces through Hiera.
-
-New environments get this from ``simp-environment-skeleton`` 8.0.0. Existing
-environments do not: the skeleton only seeds new ones. Until you make the
-changes below, an existing environment that picks up the SIMP 7.0.0 modules
-stops applying most of the SIMP configuration, without any error.
+In SIMP 7.0.0, many SIMP modules only install their packages unless the
+``simp:defaults`` compliance profile is enforced. New environments enforce
+it. Existing environments do not, so they stop applying SIMP settings after
+the upgrade until you make the changes below.
 
 .. IMPORTANT::
 
-   Make these changes in the order given. If :file:`hiera.yaml` names the
-   ``compliance_engine::enforcement`` backend and the ``compliance_engine``
-   module is not in the environment, every Hiera lookup in that environment
-   fails, not only the compliance ones.
+   Do these steps in order. If :file:`hiera.yaml` uses the Compliance Engine
+   before the ``compliance_engine`` module is installed, every Hiera lookup
+   in the environment fails.
 
-The steps below use an environment named ``test``. Replace ``test`` with the
-name of your environment.
+These steps use an environment named ``test``.
 
-Add the compliance_engine Module
-""""""""""""""""""""""""""""""""
+#. Deploy the modules as usual. The ``compliance_engine`` module is included
+   with SIMP 7.0.0. If you use a control repository, add it to your
+   :file:`Puppetfile`:
 
-The ``simp`` RPM requires ``pupmod-simp-compliance_engine``, so upgrading the
-SIMP server installs it. Deploy it into the environment with the rest of the
-modules:
+   .. code-block:: ruby
 
-* **Local deployment scenario:** follow
-  :ref:`ug-incremental-upgrades-w-iso`. :command:`simp puppetfile generate`
-  adds ``simp-compliance_engine`` to :file:`Puppetfile.simp`.
-* **Control repositories:** add the module to the environment's
-  :file:`Puppetfile`, at the version that SIMP 7.0.0 ships:
+      mod 'simp-compliance_engine',
+        :git => 'https://github.com/simp/rubygem-simp-compliance_engine',
+        :tag => '2.0.0'
 
-  .. code-block:: ruby
+   Check that it is installed:
 
-     mod 'simp-compliance_engine',
-       :git => 'https://github.com/simp/rubygem-simp-compliance_engine',
-       :tag => '2.0.0'
+   .. code-block:: sh
 
-Check that the module is in place before you go on:
+      ls /etc/puppetlabs/code/environments/test/modules/compliance_engine
 
-.. code-block:: sh
+#. Add this to the end of the ``hierarchy`` in
+   :file:`/etc/puppetlabs/code/environments/test/hiera.yaml`:
 
-   ls /etc/puppetlabs/code/environments/test/modules/compliance_engine/metadata.json
+   .. code-block:: yaml
 
-Add the Compliance Engine Level to hiera.yaml
-"""""""""""""""""""""""""""""""""""""""""""""
+        - name: SIMP Compliance Engine
+          lookup_key: compliance_engine::enforcement
 
-Add this level at the bottom of the ``hierarchy`` in
-:file:`/etc/puppetlabs/code/environments/test/hiera.yaml`:
+   It must be last, so that your own Hiera data still overrides the profile.
+   If you have a ``compliance_markup::enforcement`` level, replace it with
+   this one.
 
-.. code-block:: yaml
+#. Add this to :file:`data/scenarios/<scenario>.yaml`, where ``<scenario>``
+   is your ``simp_scenario`` (``simp``, ``simp_lite`` or ``poss``):
 
-     - name: SIMP Compliance Engine
-       lookup_key: compliance_engine::enforcement
+   .. code-block:: yaml
 
-It must be the last level. Hiera stops at the first level that has a value,
-so every level above it, including your site data in :file:`default.yaml`,
-:file:`common.yaml` and per-host files, still overrides the profile.
+      compliance_engine::enforcement:
+        - simp:defaults
 
-If you already added a ``compliance_markup::enforcement`` level for the SIMP
-6 Compliance Engine, replace it with this one. SIMP 7.0.0 replaces the
-``compliance_markup`` module with ``compliance_engine``.
+#. Check that it worked:
 
-Enforce the simp:defaults Profile
-"""""""""""""""""""""""""""""""""
+   .. code-block:: sh
 
-Set ``compliance_engine::enforcement`` in your scenario's data file,
-:file:`data/scenarios/<scenario>.yaml`, where ``<scenario>`` is the value of
-``simp_scenario`` (``simp``, ``simp_lite`` or ``poss``):
+      puppet lookup --environment test pupmod::master::base::helper_scripts
 
-.. code-block:: yaml
-
-   compliance_engine::enforcement:
-     - simp:defaults
-
-This matches what the 8.0.0 skeleton writes for those scenarios. The
-``remote_access`` scenario does not enforce it.
-
-To enforce another profile as well, such as a DISA STIG profile, list it
-before ``simp:defaults``. For a value that both profiles set, the first
-profile in the list wins. Setting ``compliance_engine::enforcement`` at a
-higher Hiera level replaces this list rather than adding to it.
-
-Check the Result
-""""""""""""""""
-
-On the SIMP server, look up a parameter that ``simp:defaults`` sets:
-
-.. code-block:: sh
-
-   puppet lookup --environment test pupmod::master::base::helper_scripts
-
-It should print ``true``. If it prints nothing, check the order of the steps
-above, then run :command:`puppet lookup` with ``--explain`` to see which
-Hiera levels were read.
+   It should print ``true``.
