@@ -20,12 +20,12 @@ in the `Hiera configuration file`_ and looks like the following:
     - name: Per-node data
       paths:
       - "hosts/%{trusted.certname}.yaml"
-      - "hosts/%{facts.fqdn}.yaml"
-      - "hosts/%{facts.hostname}.yaml"
+      - "hosts/%{facts.networking.fqdn}.yaml"
+      - "hosts/%{facts.networking.hostname}.yaml"
 
     - name: Per-domain data
       paths:
-      - "domains/%{facts.domain}.yaml"
+      - "domains/%{facts.networking.domain}.yaml"
 
     - name: Per-OS data
       paths:

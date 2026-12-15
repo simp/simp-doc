@@ -19,8 +19,9 @@ the upgrade until you make the changes below.
 .. IMPORTANT::
 
    * Use an environment that no node is assigned to, and move nodes to it only
-     after the last step passes. A node that runs Puppet partway through loses
-     its SIMP settings.
+     after the last step passes and you have done
+     :ref:`upgrade-7.0.0-legacy-facts`. A node that runs Puppet partway through
+     loses its SIMP settings.
    * Do these steps in order. If :file:`hiera.yaml` uses the Compliance Engine
      before the ``compliance_engine`` module is installed, every Hiera lookup
      in the environment fails.
@@ -119,3 +120,49 @@ make the changes on the branch for that environment and deploy it, because
       puppet lookup --compile --environment test auditd::service_enable
 
    It should print ``true``.
+
+.. _upgrade-7.0.0-legacy-facts:
+
+Replace Legacy Facts in Existing Environments
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+By default, OpenVox 9 agents do not send older fact names, such as ``fqdn``,
+``hostname`` and ``domain``, to the server. The :file:`hiera.yaml` from SIMP
+6.6.0 uses them, so Hiera skips these files without an error:
+
+* :file:`data/domains/<domain>.yaml`
+* :file:`data/hosts/<short hostname>.yaml`
+* the :file:`.eyaml` versions of both
+
+Files named for the node's certificate name, which is normally its full
+hostname, still work.
+
+#. In the environment's :file:`hiera.yaml`, replace each old name with the new
+   one:
+
+   ==================  =============================
+   Old name            New name
+   ==================  =============================
+   ``facts.fqdn``      ``facts.networking.fqdn``
+   ``facts.hostname``  ``facts.networking.hostname``
+   ``facts.domain``    ``facts.networking.domain``
+   ==================  =============================
+
+#. Make the same change in your own Hiera data and manifests. In Puppet code,
+   ``$facts['fqdn']`` becomes ``$facts['networking']['fqdn']``.
+
+   Check :file:`manifests/site.pp` first. If it sets ``$hostgroup`` from
+   ``$facts['fqdn']``, every node gets the ``default`` hostgroup until you
+   change it.
+
+#. Look for any that are left:
+
+   .. code-block:: sh
+
+      cd /etc/puppetlabs/code/environments/test
+      grep -rnE '(facts\.|facts\[.|\$\{?::|%\{(::)?)(fqdn|hostname|domain)\b' \
+        hiera.yaml data manifests
+
+   It should print nothing. Other older names, such as ``ipaddress`` and
+   ``osfamily``, need replacing too. ``facter --show-legacy`` lists them along
+   with the current names.
