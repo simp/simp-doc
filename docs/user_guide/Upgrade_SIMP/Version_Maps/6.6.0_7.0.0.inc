@@ -149,7 +149,8 @@ hostname, still work.
    ==================  =============================
 
 #. Make the same change in your own Hiera data and manifests. In Puppet code,
-   ``$facts['fqdn']`` becomes ``$facts['networking']['fqdn']``.
+   ``$facts['fqdn']``, ``$facts.get('fqdn')``, ``$fqdn`` and ``$::fqdn`` all
+   become ``$facts['networking']['fqdn']``.
 
    Check :file:`manifests/site.pp` first. If it sets ``$hostgroup`` from
    ``$facts['fqdn']``, every node gets the ``default`` hostgroup until you
@@ -160,12 +161,13 @@ hostname, still work.
    .. code-block:: sh
 
       cd /etc/puppetlabs/code/environments/test
-      grep -rnE '(facts\.|facts\[.|\$\{?::|%\{(::)?)(fqdn|hostname|domain)\b' \
+      grep -rnE '(facts\.(get\(.)?|facts\[.|\$\{?(::)?|%\{(::)?)(fqdn|hostname|domain)\b' \
         hiera.yaml data manifests
 
-   It should print nothing. Other older names, such as ``ipaddress`` and
-   ``osfamily``, need replacing too. ``facter --show-legacy`` lists them along
-   with the current names.
+   It should print nothing, except variables with these names that your own code
+   sets. Other older names, such as ``ipaddress`` and ``osfamily``, need
+   replacing too. ``facter --show-legacy`` lists them along with the current
+   names.
 
 #. Compare your :file:`hiera.yaml` with the one in the SIMP 7.0.0
    :package:`simp-environment-skeleton` package:
