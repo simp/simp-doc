@@ -118,13 +118,13 @@ Install as follows:
 
    .. IMPORTANT::
 
-      Unless the installer is booted with the password boot parameters
+      Unless the installer is booted with both password boot parameters
       described in :ref:`gsg-iso-unattended-installs`, every installation
       from the ISO, including the default ``simp`` boot option and the
       ``linux-min`` options, stops at these prompts and waits for input.
       There is no timeout.  The prompts are on the video console (``tty6``),
       so an installation on a serial console, or on a VM with no display,
-      cannot answer them and does not finish without those parameters.
+      cannot answer them and does not finish without both parameters.
 
       If a password typed at the ``simp`` prompt is rejected, for example
       because the two entries don't match or it fails the password quality
@@ -214,8 +214,8 @@ Unattended installs
 Two optional boot parameters supply the ``simp`` and GRUB passwords as
 hashes, so that the installer does not ask for them on the console.  Use them
 to install on a serial console, on a VM with no display, or with nobody at the
-console.  Each parameter is independent: the installer asks only for a
-password whose parameter is not given.
+console.  The installer still asks for any password whose parameter is not
+given, so give both parameters to skip both prompts.
 
 .. list-table::
    :header-rows: 1
@@ -274,19 +274,30 @@ the entry already has, such as ``fips=1``:
 
   .. code-block:: none
 
-     simp simp_password_hash=$6$... simp_grub_password_hash=grub.pbkdf2.sha512....
+     simp simp_password_hash=<SIMP_HASH> simp_grub_password_hash=<GRUB_HASH>
 
   isolinux passes the value on unchanged.  Don't put quotes around it:
   isolinux passes the quotes on too, and the installer then does not
   recognize the parameter and asks for the password on the console.
 
 * **UEFI, and BIOS on EL10 (GRUB):** select the boot entry, press ``e``, and
-  add the parameters to the end of the ``linux`` or ``linuxefi`` line.
-  Single-quote the whole ``simp_password_hash`` argument:
+  add the parameters to the end of the line that starts with ``linuxefi``
+  (UEFI) or ``linux`` (BIOS on EL10).  Single-quote the whole
+  ``simp_password_hash`` argument.  For the default ``simp`` entry on UEFI,
+  the line becomes:
 
   .. code-block:: none
 
-     linuxefi /images/pxeboot/vmlinuz inst.ks=cdrom:/ks/dvd/auto.cfg fips=1 simp_disk_crypt simp_install=auto 'simp_password_hash=$6$...' simp_grub_password_hash=grub.pbkdf2.sha512....
+     linuxefi /images/pxeboot/vmlinuz inst.ks=cdrom:/ks/dvd/auto.cfg fips=1 simp_disk_crypt simp_install=auto 'simp_password_hash=<SIMP_HASH>' simp_grub_password_hash=<GRUB_HASH>
+
+  and on BIOS on EL10:
+
+  .. code-block:: none
+
+     linux /images/pxeboot/vmlinuz inst.ks=cdrom:/ks/dvd/auto.cfg fips=1 simp_disk_crypt simp_install=auto 'simp_password_hash=<SIMP_HASH>' simp_grub_password_hash=<GRUB_HASH>
+
+  Replace ``<SIMP_HASH>`` and ``<GRUB_HASH>`` with the hashes, keeping the
+  single quotes.
 
   Press :kbd:`Ctrl+x` or :kbd:`F10` to boot.  Without the single quotes,
   or with double quotes, GRUB expands each ``$`` in the hash as a variable
@@ -328,9 +339,10 @@ GRUB password after the installation as described in the last step of
 
    Like a GRUB password typed at the prompt, a password set with
    ``simp_grub_password_hash`` is written to :file:`user.cfg`, so it stops
-   working once Puppet applies :pupmod:`simp/simp_grub` to the host.  On those hosts,
-   set the GRUB password with ``simp_grub::password`` instead, as described
-   in the last step of :ref:`Installing the OS <gsg-iso-installing_the_os>`.
+   working once Puppet applies :pupmod:`simp/simp_grub` to the host.  On
+   those hosts, set the GRUB password with ``simp_grub::password`` instead, as
+   described in the last step of
+   :ref:`Installing the OS <gsg-iso-installing_the_os>`.
    ``simp_grub::password`` accepts the same ``grub.pbkdf2.sha512.`` hash.
    `simp/pupmod-simp-simp_grub#111
    <https://github.com/simp/pupmod-simp-simp_grub/issues/111>`__ tracks this.
