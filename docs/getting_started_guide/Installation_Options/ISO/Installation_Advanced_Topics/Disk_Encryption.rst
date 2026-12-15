@@ -59,19 +59,86 @@ loads will be able to boot successfully.
    Please be aware that **all** characters in the ``/etc/.cryptcreds`` file are
    part of the password. The lack of a trailing newline is **very** important.
 
+.. _ig-disk-encryption-recovery:
+
+Setting a Disk Recovery Passphrase
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The key in :file:`/etc/.cryptcreds` is a random string of 256 characters that
+the installer never shows.  A disk recovery passphrase is a second key, one
+that you can type, for unlocking the disk in rescue mode.  The system still
+unlocks the disk with :file:`/etc/.cryptcreds` when it boots, and does not ask
+for the passphrase.
+
+An encrypted install from the ISO asks for the passphrase on the console,
+before it asks for the ``simp`` and GRUB passwords.  The passphrase must meet
+the same rules as the ``simp`` password, which the prompt and
+:ref:`gsg-iso-installing_the_os` list, and can only have ASCII letters, digits,
+symbols and spaces.  It is not stored anywhere else, so keep a copy in a secure
+place off the system.
+
+These systems have no recovery passphrase until you add one:
+
+* Unattended installs, with both ``simp_password_hash`` and
+  ``simp_grub_password_hash`` on the boot command line.  The installer does not
+  ask for the passphrase, and no boot parameter sets it.
+* Installs where someone pressed :kbd:`Enter` at the prompt to skip it.
+* Network (:term:`PXE`) installs that use ``simp_disk_crypt``.
+* Systems installed from an ISO that did not have this prompt.
+
+In the first two cases, the installer also records a warning, and the command
+that adds a passphrase, in :file:`/root/postinstall.err`.
+
+To add a recovery passphrase to an installed system, run these commands as
+``root``:
+
+#. Find the encrypted device in :file:`/etc/crypttab`:
+
+   .. code-block:: bash
+
+      dev=$(awk '$3 == "/etc/.cryptcreds" {print $2}' /etc/crypttab)
+      echo "$dev"
+
+   The output must be a single ``UUID=<uuid>``.  If it is empty, the system
+   does not unlock its disk with :file:`/etc/.cryptcreds`, and these steps do
+   not apply.
+
+#. Add the passphrase:
+
+   .. code-block:: bash
+
+      cryptsetup luksAddKey --key-file /etc/.cryptcreds "$dev"
+
+   :command:`cryptsetup` asks for the new passphrase twice, and checks it
+   against the password policy in :file:`/etc/security/pwquality.conf`.  If it
+   reports ``Password quality check failed``, it has added nothing: run the
+   command again with a passphrase that meets the policy.  Use only ASCII
+   characters, because rescue mode may encode others differently.
+
+#. Check that the passphrase unlocks the disk:
+
+   .. code-block:: bash
+
+      cryptsetup open --test-passphrase --verbose "$dev"
+
+   Type the passphrase.  The output includes ``Key slot <n> unlocked.``
+
+You do not need to rebuild the :term:`initrd` files or restart the system.
+
 .. _ig-disk-encryption-rescue:
 
 Unlocking the Disk in Rescue Mode
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Rescue mode on the installation media cannot mount an encrypted install by
-itself.  If you choose ``1) Continue``, it asks for the disk passphrase.  The
-installer generated that passphrase, a random string of 256 characters, and
-never showed it, so you cannot type it.
-`simp/simp-core#1068 <https://github.com/simp/simp-core/issues/1068>`__ tracks
-this.
+If the system has a :ref:`disk recovery passphrase
+<ig-disk-encryption-recovery>`, boot the installation media in rescue mode,
+choose ``1) Continue``, and type the passphrase when it asks for the disk
+passphrase.  Rescue mode mounts the system under :file:`/mnt/sysroot`.  Run
+:command:`chroot /mnt/sysroot`, and then follow the list below from the step
+"Make your changes" to the end.
 
-The copy of :file:`/etc/.cryptcreds` in the :term:`initrd` files in the
+Without a recovery passphrase, rescue mode cannot mount an encrypted install by
+itself.  The copy of :file:`/etc/.cryptcreds` in the :term:`initrd` files in the
 unencrypted :file:`/boot` partition unlocks the disk instead.  Extract it from
 the rescue shell:
 
