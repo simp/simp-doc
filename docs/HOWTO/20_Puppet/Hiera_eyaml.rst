@@ -57,8 +57,8 @@ has been updated to provide eyaml entries like this one.
       lookup_key: eyaml_lookup_key
       paths:
       - "hosts/%{trusted.certname}.eyaml"
-      - "hosts/%{facts.fqdn}.eyaml"
-      - "hosts/%{facts.hostname}.eyaml"
+      - "hosts/%{facts.networking.fqdn}.eyaml"
+      - "hosts/%{facts.networking.hostname}.eyaml"
       options:
         pkcs7_private_key: /var/lib/puppet/keys/private_key.pkcs7.pem
         pkcs7_public_key: /var/lib/puppet/keys/public_key.pkcs7.pem
