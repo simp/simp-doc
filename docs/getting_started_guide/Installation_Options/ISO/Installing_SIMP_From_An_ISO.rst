@@ -175,9 +175,13 @@ Install as follows:
      the key in :file:`/boot` instead.  :ref:`ig-disk-encryption-rescue`
      describes both.
    * By default, the next step, :command:`simp config`, adds the
-     :pupmod:`simp/simp_grub` module to the SIMP server with a GRUB password,
-     and Puppet manages the GRUB password from then on.  To change it, set
-     ``simp_grub::password`` in the SIMP server's host YAML file,
+     :pupmod:`simp/simp_grub` module to the SIMP server with a new, generated
+     GRUB password, and Puppet manages the GRUB password from then on.  The
+     generated password replaces the one you set during the installation
+     (`simp/rubygem-simp-cli#271
+     <https://github.com/simp/rubygem-simp-cli/issues/271>`__).
+     To change it, set ``simp_grub::password`` in the SIMP server's host YAML
+     file,
      :file:`/etc/puppetlabs/code/environments/production/data/hosts/<server_fqdn>.yaml`,
      where :command:`simp config` wrote it.  Generate the hash with:
 
@@ -196,14 +200,13 @@ Install as follows:
      the password of ``simp_grub::admin``, which is ``root`` by default, to
      :file:`/etc/grub.d/02_puppet_managed_users`, which :file:`grub.cfg`
      reads later.  GRUB then accepts only the :pupmod:`simp/simp_grub`
-     password, whichever of the two you set last, and later Puppet runs do
-     not change or report anything.  The installer also writes the GRUB
-     password that you set during the installation to :file:`user.cfg`, so
-     that password stops working once Puppet applies
-     :pupmod:`simp/simp_grub`.
-     `simp/pupmod-simp-simp_grub#111
-     <https://github.com/simp/pupmod-simp-simp_grub/issues/111>`__ tracks
-     this.
+     password, whichever of the two you set last.  The installer also writes
+     the GRUB password that you set during the installation to
+     :file:`user.cfg`, so that password stops working once Puppet applies
+     :pupmod:`simp/simp_grub`.  Puppet does not change :file:`user.cfg`.
+     :pupmod:`simp/simp_grub` 2.2.0 and later logs a warning on every Puppet
+     run while :file:`user.cfg` sets a different password for the managed
+     user; earlier versions report nothing.
    * On a host that does not apply :pupmod:`simp/simp_grub`, change the GRUB
      password with :command:`grub2-setpassword`.
 
@@ -355,8 +358,8 @@ GRUB password after the installation as described in the last step of
    described in the last step of
    :ref:`Installing the OS <gsg-iso-installing_the_os>`.
    ``simp_grub::password`` accepts the same ``grub.pbkdf2.sha512.`` hash.
-   `simp/pupmod-simp-simp_grub#111
-   <https://github.com/simp/pupmod-simp-simp_grub/issues/111>`__ tracks this.
+   :pupmod:`simp/simp_grub` 2.2.0 and later logs a warning on every Puppet run
+   while the two passwords differ.
 
 Protecting the hashes
 ^^^^^^^^^^^^^^^^^^^^^
