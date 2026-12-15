@@ -39,8 +39,8 @@ by ``simp environment new``) is as follows:
     ``hiera.yaml``, Hiera looks for the name in following formats:
 
     * ``%{trusted.certname}.yaml``
-    * ``%{facts.fqdn}.yaml``
-    * ``%{facts.hostname}.yaml``
+    * ``%{facts.networking.fqdn}.yaml``
+    * ``%{facts.networking.hostname}.yaml``
 
 * ``data/hostgroups/``
 
