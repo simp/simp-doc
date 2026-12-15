@@ -102,8 +102,11 @@ Install as follows:
       the installation by pressing random keys on the keyboard for a bit (this
       will generate additional entropy).
 
-#. Near the end of the installation, the installer switches to a text console
-   and asks for two passwords:
+#. Near the end of the installation, the installer switches to a text console.
+   On an encrypted install, it first asks for a disk recovery passphrase, which
+   rescue mode needs to unlock the disk.  Press :kbd:`Enter` to skip it.  See
+   :ref:`ig-disk-encryption-recovery` for the rules it must meet, and for how to
+   add one later.  The installer then asks for two passwords:
 
    a. The password for the local ``simp`` user.  The ``root`` account has no
       password and is locked, so ``simp`` is the account you log in with.
@@ -160,11 +163,10 @@ Install as follows:
        option.
 
      On an encrypted install, which the default ``simp`` and ``linux-min``
-     boot options create, rescue mode cannot mount the system: it asks for
-     the disk passphrase, and the installer never shows it.  Choose
-     ``3) Skip to shell`` and unlock the disk with the key in :file:`/boot`,
-     as described in :ref:`ig-disk-encryption-rescue`.  See
-     :ref:`ig-disk-encryption` for how the key is stored.
+     boot options create, rescue mode asks for the disk passphrase.  Type the
+     disk recovery passphrase.  If the system has none, unlock the disk with
+     the key in :file:`/boot` instead.  :ref:`ig-disk-encryption-rescue`
+     describes both.
    * By default, the next step, :command:`simp config`, adds the
      :pupmod:`simp/simp_grub` module to the SIMP server with a GRUB password,
      and Puppet manages the GRUB password from then on.  To change it, set
