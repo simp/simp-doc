@@ -164,12 +164,12 @@ machines.
      #set up a local bridge on the network
      network::eth { "em1":
        bridge => 'br0',
-       hwaddr => $facts['macaddress_em1']
+       hwaddr => $facts['networking']['interfaces']['em1']['mac']
      }
 
      network::eth { "br0":
        net_type => 'Bridge',
-       hwaddr   => $facts['macaddress_em1'],
+       hwaddr   => $facts['networking']['interfaces']['em1']['mac'],
        require  => Network::Eth['em1']
      }
 
@@ -269,7 +269,7 @@ the :file:`default.yaml`.
 
 .. code-block:: ruby
 
-   case $facts['hostname'] {
+   case $facts['networking']['hostname'] {
      /^ws\d+.*/: { $hostgroup = 'workstation' }
      default:    { $hostgroup = 'default'     }
    }
