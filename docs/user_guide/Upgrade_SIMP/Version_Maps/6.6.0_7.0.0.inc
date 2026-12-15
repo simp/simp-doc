@@ -166,3 +166,19 @@ hostname, still work.
    It should print nothing. Other older names, such as ``ipaddress`` and
    ``osfamily``, need replacing too. ``facter --show-legacy`` lists them along
    with the current names.
+
+#. Compare your :file:`hiera.yaml` with the one in the SIMP 7.0.0
+   :package:`simp-environment-skeleton` package:
+
+   .. code-block:: sh
+
+      diff /usr/share/simp/environment-skeleton/puppet/hiera.yaml \
+        /etc/puppetlabs/code/environments/test/hiera.yaml
+
+   Apart from comments, it should show only changes your site made. Do not copy
+   the new file over yours, because that removes those changes.
+
+   If the package is not installed, compare with `hiera.yaml in version 8.1.0`_
+   of the skeleton.
+
+.. _hiera.yaml in version 8.1.0: https://github.com/simp/simp-environment-skeleton/blob/8.1.0/environments/puppet/hiera.yaml
