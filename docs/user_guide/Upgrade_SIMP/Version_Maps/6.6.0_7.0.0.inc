@@ -45,6 +45,22 @@ make the changes on the branch for that environment and deploy it, because
 
       ls /etc/puppetlabs/code/environments/test/modules/compliance_engine
 
+#. Remove the settings for two modules that SIMP 7.0.0 no longer includes.
+   Catalogs fail to compile until you do.
+
+   * ``compliance_markup``: in the environment's :file:`manifests/site.pp`,
+     delete ``include compliance_markup`` and the line that sets
+     ``$compliance_profile``.
+   * ``haveged``, replaced by ``rngd``: wherever your Hiera data sets
+     ``simp_options::haveged: true``, replace that line with the lines below.
+     Check the scenario file and the files in :file:`data/hosts`.
+
+   .. code-block:: yaml
+
+      pupmod::rngd: true
+      rngd::service_ensure: running
+      rngd::service_enable: true
+
 #. Add this to the end of the ``hierarchy`` in the environment's
    :file:`hiera.yaml`:
 
