@@ -234,6 +234,13 @@ given, so give both parameters to skip both prompts.
      - Writes it to :file:`user.cfg` next to each :file:`grub.cfg` that
        loads that file, as the GRUB password prompt does
 
+.. IMPORTANT::
+
+   With both parameters, the installer does not ask for a disk recovery
+   passphrase either, and no boot parameter sets one.  On an encrypted install,
+   add one after the installation, as described in
+   :ref:`ig-disk-encryption-recovery`, so that rescue mode can unlock the disk.
+
 Generating the hashes
 ^^^^^^^^^^^^^^^^^^^^^
 
