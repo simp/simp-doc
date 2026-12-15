@@ -375,14 +375,5 @@ Known Bugs and Limitations
 
    List the known bugs and limitations.
 
-simp/pupmod's OpenVox release package defaults to OpenVox 8
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-``pupmod::master::install::version`` defaults to ``8``.  If you set
-``pupmod::master::install::install_release_package: true`` on a server that
-runs OpenVox 9, also set ``pupmod::master::install::version: 9``.  Otherwise,
-:pupmod:`simp/pupmod` adds the OpenVox 8 repository next to the OpenVox 9
-one.
-
 .. _Upgrading from Puppet 7 to Puppet 8: https://www.puppet.com/docs/puppet/8/upgrading-from-puppet7.html
 .. _retirement tracking issue: https://github.com/simp/pupmod-simp-selinux/issues/170
