@@ -4,9 +4,17 @@ Disk Encryption
 ---------------
 
 The default installation encrypts the disk.  On the SIMP :term:`ISO`, the
-default BIOS boot entry, ``simp``, and the first UEFI entry,
-``SIMP, FIPS enabled, STIG partitioning, disk encrypted``, both pass the
-``simp_disk_crypt`` option to the installer.  The ``-nocrypt`` entries do not.
+default boot entry encrypts it, and so does every entry that passes the
+``simp_disk_crypt`` option to the installer.  Which entries those are depends
+on the boot menu:
+
+* UEFI, on every release, and BIOS on EL10: the entries whose title mentions
+  disk encryption.  The default entry is the first one,
+  ``SIMP, FIPS enabled, STIG partitioning, disk encrypted``.
+* BIOS on EL8 and EL9: the ``simp``, ``simp-nofips``, ``linux-min`` and
+  ``linux-min-nofips`` entries.  The default entry is ``simp``.  The
+  ``-nocrypt`` and ``-prompt`` entries do not encrypt the disk.
+
 A network (PXE) install encrypts the disk when its boot entry passes
 ``simp_disk_crypt``.
 
@@ -28,9 +36,9 @@ What the Installer Sets Up
   :file:`/etc/crypttab` names it as the key for the encrypted partition.
 * :program:`dracut` copies the key into every :term:`initrd` it builds, so
   that every installed kernel, including one installed later, can unlock the
-  disk.  The line that tells it to is
-  ``install_items+=" /etc/.cryptcreds "``.  An ISO install adds that line to
-  :file:`/etc/dracut.conf`.  A network install writes it to
+  disk.  That includes the :program:`kdump` and rescue images.  The line that
+  tells it to is ``install_items+=" /etc/.cryptcreds "``.  An ISO install adds
+  that line to :file:`/etc/dracut.conf`.  A network install writes it to
   :file:`/etc/dracut.conf.d/simp-cryptcreds.conf`.
 
 .. NOTE::
@@ -55,40 +63,62 @@ or a remote console, for the passphrase.
 
    .. code-block:: bash
 
-      DEV=$(awk '$2 ~ /^UUID=/ {print $2; exit}' /etc/crypttab)
-      cryptsetup luksAddKey --key-file /etc/.cryptcreds "$DEV"
+      DEV=$(awk '$3 == "/etc/.cryptcreds" {print $2; exit}' /etc/crypttab)
+      [ -n "$DEV" ] &&
+      cryptsetup luksAddKey --key-file /etc/.cryptcreds "$DEV" &&
       cryptsetup open --test-passphrase "$DEV" && echo OK
 
+   ``DEV`` is the encrypted partition whose key is :file:`/etc/.cryptcreds`.
+   If it is empty, this system does not unlock with the key file, and these
+   steps do not apply.
    :command:`cryptsetup luksAddKey` asks for the new passphrase twice.
    :command:`cryptsetup open --test-passphrase` asks for it once more, and
    checks it without unlocking anything.  Go on only if it prints ``OK``.
 
-#. Stop :program:`dracut` from copying the key, point
-   :file:`/etc/crypttab` at no key file, remove the key from the disk header,
-   delete the key file, and rebuild every :term:`initrd`:
+#. Remove the key from the disk header, stop :program:`dracut` from copying
+   it, point :file:`/etc/crypttab` at no key file, delete the key file, and
+   rebuild every :term:`initrd`:
 
    .. code-block:: bash
 
-      sed -i '/install_items.*cryptcreds/d' \
-        $(grep -l cryptcreds /etc/dracut.conf /etc/dracut.conf.d/*.conf)
-      sed -i 's| /etc/\.cryptcreds | none |' /etc/crypttab
-      cryptsetup luksRemoveKey "$DEV" /etc/.cryptcreds
-      rm -f /etc/.cryptcreds
-      for k in $(ls /lib/modules); do
-        dracut -f /boot/initramfs-$k.img $k
-      done
+      [ -n "$DEV" ] &&
+      cryptsetup luksRemoveKey "$DEV" /etc/.cryptcreds &&
+      grep -ls cryptcreds /etc/dracut.conf /etc/dracut.conf.d/*.conf |
+        xargs -r sed -i '/install_items.*cryptcreds/d' &&
+      awk '$3 == "/etc/.cryptcreds" {$3 = "none"} 1' /etc/crypttab > /etc/crypttab.new &&
+      cat /etc/crypttab.new > /etc/crypttab &&
+      rm -f /etc/.cryptcreds /etc/crypttab.new /boot/initramfs-*kdump.img &&
+      dracut -f --regenerate-all &&
+      if ls /boot/initramfs-0-rescue-*.img > /dev/null 2>&1; then
+        rm -f /boot/vmlinuz-0-rescue-* /boot/initramfs-0-rescue-*.img &&
+        kernel-install add "$(uname -r)" "/lib/modules/$(uname -r)/vmlinuz"
+      fi &&
+      { ! systemctl -q is-active kdump || kdumpctl restart; } &&
+      echo DONE
 
    Run this in the same shell as the first step, because it uses ``$DEV``.
+   Each command runs only if the one before it worked.  Go on only if it
+   prints ``DONE``.  If it stops early, fix the error, and run the rest of the
+   commands from the one that failed.
+
    With ``none`` in :file:`/etc/crypttab`, the system asks for the
    passphrase without first logging that the key file is missing.
+   :command:`dracut --regenerate-all` rebuilds the :term:`initrd` of every
+   installed kernel.  The rescue image is rebuilt by deleting it and
+   running :command:`kernel-install`, and :command:`kdumpctl restart`
+   rebuilds the :program:`kdump` image if :program:`kdump` is running.
 
-#. Check that the :term:`initrd` no longer holds the key:
+#. Check that no :term:`initrd` holds the key, and that
+   :file:`/etc/crypttab` no longer names it:
 
    .. code-block:: bash
 
-      lsinitrd /boot/initramfs-$(uname -r).img | grep -c cryptcreds
+      for img in /boot/initramfs-*.img; do
+        echo "$img: $(lsinitrd "$img" | grep -c cryptcreds)"
+      done
+      grep -c cryptcreds /etc/crypttab
 
-   It must print ``0``.
+   Every line must end in ``0``.
 
 #. Restart the system, and type the passphrase when the console asks for it.
 
@@ -102,15 +132,21 @@ unlocking.  Use them to retire a key that may have been copied, for example
 after a disk image was cloned.  The new key is in the :term:`initrd` files,
 just like the old one, so a stolen disk is no safer than before.
 
+These steps are an alternative to :ref:`ig-disk-encryption-passphrase`, not
+a follow-up.  They work only on a system that still unlocks with
+:file:`/etc/.cryptcreds`.  After you switch to a passphrase, change it with
+:command:`cryptsetup luksChangeKey` instead.
+
 #. Make a new key, swap it for the old one in the disk header, and check
    that it unlocks the disk:
 
    .. code-block:: bash
 
-      DEV=$(awk '$2 ~ /^UUID=/ {print $2; exit}' /etc/crypttab)
+      DEV=$(awk '$3 == "/etc/.cryptcreds" {print $2; exit}' /etc/crypttab)
+      [ -n "$DEV" ] &&
       ( umask 077
-        tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 1024 > /etc/.cryptcreds.new )
-      cryptsetup luksChangeKey --key-file /etc/.cryptcreds "$DEV" /etc/.cryptcreds.new
+        tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 1024 > /etc/.cryptcreds.new ) &&
+      cryptsetup luksChangeKey --key-file /etc/.cryptcreds "$DEV" /etc/.cryptcreds.new &&
       cryptsetup open --test-passphrase --key-file /etc/.cryptcreds.new "$DEV" && echo OK
 
    Go on only if it prints ``OK``.  :command:`cryptsetup luksChangeKey`
@@ -121,11 +157,20 @@ just like the old one, so a stolen disk is no safer than before.
 
    .. code-block:: bash
 
-      mv -f /etc/.cryptcreds.new /etc/.cryptcreds
-      chmod 0400 /etc/.cryptcreds
-      for k in $(ls /lib/modules); do
-        dracut -f /boot/initramfs-$k.img $k
-      done
+      mv -f /etc/.cryptcreds.new /etc/.cryptcreds &&
+      chmod 0400 /etc/.cryptcreds &&
+      rm -f /boot/initramfs-*kdump.img &&
+      dracut -f --regenerate-all &&
+      if ls /boot/initramfs-0-rescue-*.img > /dev/null 2>&1; then
+        rm -f /boot/vmlinuz-0-rescue-* /boot/initramfs-0-rescue-*.img &&
+        kernel-install add "$(uname -r)" "/lib/modules/$(uname -r)/vmlinuz"
+      fi &&
+      { ! systemctl -q is-active kdump || kdumpctl restart; } &&
+      echo DONE
+
+   Go on only if it prints ``DONE``.  These commands rebuild the same images
+   as in :ref:`ig-disk-encryption-passphrase`, so that each one holds the new
+   key.
 
    Do not restart the system before this step finishes: until then, the
    :term:`initrd` files hold the old key, which no longer unlocks the disk.
