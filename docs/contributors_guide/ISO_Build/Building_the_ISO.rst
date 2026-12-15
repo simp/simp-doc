@@ -194,21 +194,38 @@ You can now add the repositories that you mirrored in
    Check the kickstart files in the :file:`DVD` directory to see what
    repositories will be used by default.
 
+The packages are in :file:`/tmp/_download_path/bolt-pulp3-config-el{N}` in the
+build container, where :file:`{N}` is the release.  Move ``BaseOS`` and
+``AppStream`` into :file:`reposync`, and the other repositories into
+:file:`reposync/SimpRepos`:
+
 .. code-block:: bash
 
-   mkdir reposync/SimpRepos
-   mv /tmp/_download_path/*/BaseOS reposync
-   mv /tmp/_download_path/*/AppStream reposync
-   mv /tmp/_download_path/*/* reposync/SimpRepos
+   src=/tmp/_download_path/bolt-pulp3-config-el$(rpm -E %rhel)
+   [ -d "${src}" ] || echo "ERROR: ${src} not found; copy the packages first" >&2
+   mkdir -p reposync/SimpRepos
+   for repo in "${src}"/*; do
+     [ -e "${repo}" ] || continue
+     case "${repo##*/}" in
+       BaseOS|AppStream) dest=reposync ;;
+       *)                dest=reposync/SimpRepos ;;
+     esac
+     rm -rf "${dest:?}/${repo##*/}"
+     mv "${repo}" "${dest}/"
+   done
 
 The :file:`reposync/SimpRepos` directory now holds the ``epel``, ``openvox``
 and ``SIMP`` repositories, and ``CRB`` on EL8.  These are the names that the
 :file:`DVD/ks/dvd/auto.cfg` kickstart expects, so don't rename them.
 
-The :command:`mv` commands empty the release directory in
-:file:`/tmp/_download_path`.  Before you fill a new :file:`reposync` directory,
-for example for another build, repeat "Copy the Packages Into the Build
-Container" in :ref:`gsg-mirroring_packages`.
+Each repository replaces any copy of it already in :file:`reposync`, including
+changes you made to it under :ref:`gsg-iso-modifying_repos`.  The :command:`mv`
+command empties the source directory in the build container, so running the
+commands again changes nothing.  To fill :file:`reposync` with new packages,
+for example after you mirror again, repeat
+:ref:`gsg-copy_packages_into_build_container` first.
+
+.. _gsg-iso-modifying_repos:
 
 Modifying the Repositories (Optional)
 """""""""""""""""""""""""""""""""""""
