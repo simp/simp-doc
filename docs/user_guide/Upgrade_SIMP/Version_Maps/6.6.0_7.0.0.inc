@@ -18,11 +18,16 @@ the upgrade until you make the changes below.
 
 .. IMPORTANT::
 
-   Do these steps in order. If :file:`hiera.yaml` uses the Compliance Engine
-   before the ``compliance_engine`` module is installed, every Hiera lookup
-   in the environment fails.
+   * Use an environment that no node is assigned to, and move nodes to it only
+     after the last step passes. A node that runs Puppet partway through loses
+     its SIMP settings.
+   * Do these steps in order. If :file:`hiera.yaml` uses the Compliance Engine
+     before the ``compliance_engine`` module is installed, every Hiera lookup
+     in the environment fails.
 
-These steps use an environment named ``test``.
+These steps use an environment named ``test``. If you use a control repository,
+make the changes on the branch for that environment and deploy it, because
+:term:`r10k` overwrites changes made directly to the deployed files.
 
 #. Deploy the modules as usual. The ``compliance_engine`` module is included
    with SIMP 7.0.0. If you use a control repository, add it to your
@@ -40,8 +45,8 @@ These steps use an environment named ``test``.
 
       ls /etc/puppetlabs/code/environments/test/modules/compliance_engine
 
-#. Add this to the end of the ``hierarchy`` in
-   :file:`/etc/puppetlabs/code/environments/test/hiera.yaml`:
+#. Add this to the end of the ``hierarchy`` in the environment's
+   :file:`hiera.yaml`:
 
    .. code-block:: yaml
 
@@ -49,21 +54,52 @@ These steps use an environment named ``test``.
           lookup_key: compliance_engine::enforcement
 
    It must be last, so that your own Hiera data still overrides the profile.
-   If you have a ``compliance_markup::enforcement`` level, replace it with
-   this one.
+   If you have a ``compliance_markup::enforcement`` level, remove it.
 
-#. Add this to :file:`data/scenarios/<scenario>.yaml`, where ``<scenario>``
-   is your ``simp_scenario`` (``simp``, ``simp_lite`` or ``poss``):
+#. Add this to the environment's :file:`data/scenarios/<scenario>.yaml`, where
+   ``<scenario>`` is your ``simp_scenario`` (``simp``, ``simp_lite`` or
+   ``poss``):
 
    .. code-block:: yaml
+
+      lookup_options:
+        compliance_engine::enforcement:
+          merge: unique
 
       compliance_engine::enforcement:
         - simp:defaults
 
-#. Check that it worked:
+   The ``lookup_options`` entry keeps ``simp:defaults`` enforced on hosts that
+   list other profiles in their own Hiera data.
+
+#. If your Hiera data sets ``compliance_markup::enforcement``, rename the key to
+   ``compliance_engine::enforcement``. The Compliance Engine ignores the old
+   key, so those profiles are no longer enforced until you do.
+
+   Replace ``disa_stig`` with the profile for your system's MAC level and
+   classification:
+
+   * ``disa:mac-1:classified``, ``disa:mac-1:sensitive``, ``disa:mac-1:public``
+   * ``disa:mac-2:classified``, ``disa:mac-2:sensitive``, ``disa:mac-2:public``
+   * ``disa:mac-3:classified``, ``disa:mac-3:sensitive``, ``disa:mac-3:public``
+
+   These profiles only have settings for RHEL and Oracle Linux.
+
+   For example:
+
+   .. code-block:: yaml
+
+      compliance_engine::enforcement:
+        - disa:mac-1:classified
+
+   If you set it in the same file as ``simp:defaults``, use one list with
+   ``simp:defaults`` last. The first profile in the list wins.
+
+#. On the SIMP server, check that Hiera now returns a value from
+   ``simp:defaults``. This one tells SIMP to start ``auditd`` at boot:
 
    .. code-block:: sh
 
-      puppet lookup --environment test pupmod::master::base::helper_scripts
+      puppet lookup --compile --environment test auditd::service_enable
 
    It should print ``true``.
