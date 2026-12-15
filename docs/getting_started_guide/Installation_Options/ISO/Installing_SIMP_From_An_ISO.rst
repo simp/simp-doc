@@ -102,8 +102,16 @@ Install as follows:
       the installation by pressing random keys on the keyboard for a bit (this
       will generate additional entropy).
 
-#. Near the end of the installation, the installer switches to a text console
-   and asks for two passwords:
+#. Near the end of the installation, the installer switches to a text
+   console.  If it encrypted the disk, it first asks for a disk recovery
+   passphrase.  The system unlocks the disk by itself at boot, so it doesn't
+   ask for this passphrase then, but rescue mode needs it to unlock the disk.
+   The passphrase must meet the same rules as the ``simp`` password, which the
+   prompt lists, and can only contain printable ASCII characters.  To skip it,
+   press :kbd:`Enter` at the first prompt; you can add one later.  See
+   :ref:`ig-disk-encryption-recovery-passphrase`.
+
+   Then the installer asks for two passwords:
 
    a. The password for the local ``simp`` user.  The ``root`` account has no
       password and is locked, so ``simp`` is the account you log in with.
@@ -160,11 +168,13 @@ Install as follows:
        option.
 
      On an encrypted install, which the default ``simp`` and ``linux-min``
-     boot options create, rescue mode cannot mount the system: it asks for
-     the disk passphrase, and the installer never shows it.  Choose
-     ``3) Skip to shell`` and unlock the disk with the key in :file:`/boot`,
-     as described in :ref:`ig-disk-encryption-rescue`.  See
-     :ref:`ig-disk-encryption` for how the key is stored.
+     boot options create, choose ``1) Continue`` and type the disk recovery
+     passphrase when rescue mode asks for it.  Rescue mode then mounts the
+     system under :file:`/mnt/sysroot`.  If the system has no recovery
+     passphrase, choose ``3) Skip to shell`` and unlock the disk with the key
+     in :file:`/boot` instead.  Both are described in
+     :ref:`ig-disk-encryption-rescue`.  See :ref:`ig-disk-encryption` for how
+     the key is stored.
    * By default, the next step, :command:`simp config`, adds the
      :pupmod:`simp/simp_grub` module to the SIMP server with a GRUB password,
      and Puppet manages the GRUB password from then on.  To change it, set

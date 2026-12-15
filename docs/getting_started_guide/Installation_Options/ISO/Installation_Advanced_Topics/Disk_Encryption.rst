@@ -64,16 +64,45 @@ loads will be able to boot successfully.
 Unlocking the Disk in Rescue Mode
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Rescue mode on the installation media cannot mount an encrypted install by
-itself.  If you choose ``1) Continue``, it asks for the disk passphrase.  The
-installer generated that passphrase, a random string of 256 characters, and
-never showed it, so you cannot type it.
-`simp/simp-core#1068 <https://github.com/simp/simp-core/issues/1068>`__ tracks
-this.
+The installer unlocks the disk at boot with a random key of 256 characters
+that it never shows.  An encrypted install from the SIMP ISO also asks for a
+disk recovery passphrase, which it adds to the disk next to that key (see
+:ref:`ig-disk-encryption-recovery-passphrase`).  Use the recovery passphrase
+to unlock the disk in rescue mode:
 
-The copy of :file:`/etc/.cryptcreds` in the :term:`initrd` files in the
-unencrypted :file:`/boot` partition unlocks the disk instead.  Extract it from
-the rescue shell:
+#. Boot the installation media in rescue mode.  At the menu, choose
+   ``1) Continue``.
+
+#. When rescue mode asks for the passphrase of the encrypted partition, type
+   the disk recovery passphrase.  Rescue mode unlocks the disk and mounts the
+   installed system under :file:`/mnt/sysroot`.
+
+#. Press :kbd:`Enter` to get a shell, and change into the installed system:
+
+   .. code-block:: bash
+
+      chroot /mnt/sysroot
+
+#. Make your changes, then run :command:`touch /.autorelabel` if you changed
+   any files, and run :command:`exit` twice, as in the last three steps of the
+   procedure below.
+
+A host has no recovery passphrase if any of these apply:
+
+* it was installed from a SIMP ISO that did not ask for one;
+* the prompt was skipped during the installation;
+* it was installed unattended, with both the ``simp_password_hash`` and
+  ``simp_grub_password_hash`` boot parameters, so the installer did not ask
+  for it
+  (`simp/simp-core#1080 <https://github.com/simp/simp-core/issues/1080>`__);
+* it was installed over the network, with the ``pupclient_x86_64.cfg`` or
+  ``simp_server_x86_64.cfg`` kickstart file.
+
+On such a host, add a recovery passphrase now, as described in
+:ref:`ig-disk-encryption-recovery-passphrase`.  If the host can no longer be
+logged on to, the copy of :file:`/etc/.cryptcreds` in the :term:`initrd`
+files in the unencrypted :file:`/boot` partition unlocks the disk instead.
+Extract it from the rescue shell:
 
 #. Boot the installation media in rescue mode.  At the menu, choose
    ``3) Skip to shell``, and press :kbd:`Enter` to get the shell.
@@ -174,6 +203,71 @@ the rescue shell:
 
 :file:`/tmp/cryptcreds` is in the memory of the installation environment, and
 it is gone after you restart.
+
+.. _ig-disk-encryption-recovery-passphrase:
+
+The Disk Recovery Passphrase
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The SIMP ISO asks for a disk recovery passphrase whenever it encrypts the disk
+with :file:`/etc/.cryptcreds`, that is, from every boot option that passes
+``simp_disk_crypt``, including the default.  On the BIOS boot menu of EL8 and
+EL9, those are ``simp``, ``simp-nofips``, ``linux-min`` and
+``linux-min-nofips``.  On the other boot menus, they are the options whose
+title mentions disk encryption.  The prompt is on the same text console as the
+``simp`` and GRUB password prompts, and comes before them.
+
+* The passphrase must meet the same password quality rules as the ``simp``
+  password, which the prompt lists.  For example, it cannot have more than 3
+  characters of the same class in a row, so a passphrase made of words, such
+  as ``Correct-Horse-Battery-9!``, is rejected.
+* It can only contain printable ASCII characters: letters, digits, symbols
+  and spaces.  Rescue mode may encode other characters differently.
+* Type it twice.  If it is rejected, the installer says why and asks again.
+* Press :kbd:`Enter` at the first prompt to skip it.  The installer then
+  prints a warning, and writes the warning to :file:`/root/postinstall.err`
+  with the command that adds a passphrase later.
+* With both the ``simp_password_hash`` and ``simp_grub_password_hash`` boot
+  parameters, the installer does not ask for any password, so the
+  installation can run unattended.  It skips the recovery passphrase too,
+  with the same warning.  With only one of them, it still asks.
+
+The installer adds the passphrase to a second :term:`LUKS` key slot, next to
+the key in :file:`/etc/.cryptcreds`, and does not store it anywhere else.  The
+system still unlocks the disk with the key file at boot, and does not ask for
+the passphrase.  In :term:`FIPS` mode, the installer stores the passphrase with
+the PBKDF2 key derivation function, because :command:`cryptsetup`'s default,
+Argon2, is not available there.
+
+The installer does not ask for a recovery passphrase when it does not encrypt
+the disk, or with the user-specified partitioning options
+(``simp_opt=prompt``), where you encrypt the disk in the installer and set
+its passphrase there.  Network installs with the ``pupclient_x86_64.cfg`` and
+``simp_server_x86_64.cfg`` kickstart files do not ask for one either, so a
+system that they encrypt with ``simp_disk_crypt`` has no recovery passphrase.
+
+To add a recovery passphrase to a system that unlocks with
+:file:`/etc/.cryptcreds`, run as ``root``:
+
+.. code-block:: bash
+
+   DEV=$(awk '$3 == "/etc/.cryptcreds" {print $2; exit}' /etc/crypttab)
+   echo "$DEV"
+   cryptsetup luksAddKey --key-file /etc/.cryptcreds "$DEV"
+   cryptsetup open --test-passphrase "$DEV" && echo OK
+
+``DEV`` is the encrypted partition whose key is :file:`/etc/.cryptcreds`, for
+example ``UUID=0f1e...``.  If it is empty, the system does not unlock with the
+key file.  If the prompt was skipped during the installation,
+:file:`/root/postinstall.err` has the same :command:`cryptsetup luksAddKey`
+command, with the device filled in.
+
+:command:`cryptsetup luksAddKey` asks for the new passphrase twice, and
+:command:`cryptsetup open --test-passphrase` asks for it once more and checks
+it without unlocking anything.  :command:`cryptsetup luksAddKey` applies the
+system's password quality policy, which SIMP sets in
+:file:`/etc/security/pwquality.conf`, so the passphrase must meet the same
+rules as at the installer's prompt.  Use only printable ASCII characters.
 
 Replacing the Current Password
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
