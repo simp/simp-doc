@@ -43,11 +43,8 @@ This section describes how to configure the kickstart server.
         simp::classes:
           - simp::server::kickstart
 
-   - This profile class manages TFTP and the web site that serves the
-     kickstart files.  It also publishes the client bootstrap script.  On EL8
-     and EL9, it manages DHCP too.  EL10 does not include the DHCP server that
-     SIMP manages, so on an EL10 SIMP server you need to provide your own DHCP
-     server.
+   - This profile class manages DHCP, TFTP and the web site that serves the
+     kickstart files.  It also publishes the client bootstrap script.
 
    - After adding the above class, run puppet: :command:`puppet agent -t`.
 
