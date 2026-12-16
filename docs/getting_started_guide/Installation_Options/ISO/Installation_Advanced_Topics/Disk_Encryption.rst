@@ -77,6 +77,12 @@ the same rules as the ``simp`` password, which the prompt and
 symbols and spaces.  It is not stored anywhere else, so keep a copy in a secure
 place off the system.
 
+A network (:term:`PXE`) install that uses ``simp_disk_crypt`` asks for the
+passphrase too, with the same rules.  It asks near the end of the install, on
+the virtual console ``tty6`` (:kbd:`Alt+F6`), so you cannot answer over a serial
+console.  Press :kbd:`Enter` within 2 minutes at each prompt, or the install
+continues without a passphrase.  Typing does not restart the 2 minutes.
+
 These systems have no recovery passphrase until you add one:
 
 * :ref:`Unattended installs <gsg-iso-unattended-installs>`, with both
@@ -84,14 +90,11 @@ These systems have no recovery passphrase until you add one:
   line.  The installer does not ask for the passphrase, and no boot parameter
   sets it.
 * Installs where someone pressed :kbd:`Enter` at the prompt to skip it.
-* Network (:term:`PXE`) installs that use ``simp_disk_crypt``.  The
-  :file:`pupclient_x86_64.cfg` and :file:`simp_server_x86_64.cfg` kickstart
-  files do not ask for a recovery passphrase.
-  `simp/simp-core#1085 <https://github.com/simp/simp-core/issues/1085>`__
-  tracks this.
-* Systems installed from an ISO that did not have this prompt.
+* Network installs where nobody answered the prompt in time.
+* Systems installed from an ISO, or with network kickstart files, that did not
+  have this prompt.
 
-In the first two cases, the installer also records a warning, and the command
+In the first three cases, the installer also records a warning, and the command
 that adds a passphrase, in :file:`/root/postinstall.err`.
 
 To add a recovery passphrase to an installed system, run these commands as
