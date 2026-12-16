@@ -59,6 +59,212 @@ loads will be able to boot successfully.
    Please be aware that **all** characters in the ``/etc/.cryptcreds`` file are
    part of the password. The lack of a trailing newline is **very** important.
 
+.. _ig-disk-encryption-recovery:
+
+Setting a Disk Recovery Passphrase
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The key in :file:`/etc/.cryptcreds` is a random string of 256 characters that
+the installer never shows.  A disk recovery passphrase is a second key, one
+that you can type, for unlocking the disk in rescue mode.  The system still
+unlocks the disk with :file:`/etc/.cryptcreds` when it boots, and does not ask
+for the passphrase.
+
+An encrypted install from the ISO asks for the passphrase on the console,
+before it asks for the ``simp`` and GRUB passwords.  The passphrase must meet
+the same rules as the ``simp`` password, which the prompt and
+:ref:`gsg-iso-installing_the_os` list, and can only have ASCII letters, digits,
+symbols and spaces.  It is not stored anywhere else, so keep a copy in a secure
+place off the system.
+
+These systems have no recovery passphrase until you add one:
+
+* :ref:`Unattended installs <gsg-iso-unattended-installs>`, with both
+  ``simp_password_hash`` and ``simp_grub_password_hash`` on the boot command
+  line.  The installer does not ask for the passphrase, and no boot parameter
+  sets it.
+* Installs where someone pressed :kbd:`Enter` at the prompt to skip it.
+* Network (:term:`PXE`) installs that use ``simp_disk_crypt``.  The
+  :file:`pupclient_x86_64.cfg` and :file:`simp_server_x86_64.cfg` kickstart
+  files do not ask for a recovery passphrase.
+  `simp/simp-core#1085 <https://github.com/simp/simp-core/issues/1085>`__
+  tracks this.
+* Systems installed from an ISO that did not have this prompt.
+
+In the first two cases, the installer also records a warning, and the command
+that adds a passphrase, in :file:`/root/postinstall.err`.
+
+To add a recovery passphrase to an installed system, run these commands as
+``root``:
+
+#. Find the encrypted device in :file:`/etc/crypttab`:
+
+   .. code-block:: bash
+
+      dev=$(awk '$3 == "/etc/.cryptcreds" {print $2}' /etc/crypttab)
+      echo "$dev"
+
+   The output must be a single ``UUID=<uuid>``.  If it is empty, the system
+   does not unlock its disk with :file:`/etc/.cryptcreds`, and these steps do
+   not apply.
+
+#. Add the passphrase:
+
+   .. code-block:: bash
+
+      cryptsetup luksAddKey --key-file /etc/.cryptcreds "$dev"
+
+   :command:`cryptsetup` asks for the new passphrase twice, and checks it
+   against the password policy in :file:`/etc/security/pwquality.conf`.  If it
+   reports ``Password quality check failed``, it has added nothing: run the
+   command again with a passphrase that meets the policy.  Use only ASCII
+   characters, because rescue mode may encode others differently.
+
+#. Check that the passphrase unlocks the disk:
+
+   .. code-block:: bash
+
+      cryptsetup open --test-passphrase --verbose "$dev"
+
+   Type the passphrase.  The output includes ``Key slot <n> unlocked.``
+
+You do not need to rebuild the :term:`initrd` files or restart the system.
+
+.. _ig-disk-encryption-rescue:
+
+Unlocking the Disk in Rescue Mode
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+If the system has a :ref:`disk recovery passphrase
+<ig-disk-encryption-recovery>`, boot the installation media in rescue mode,
+choose ``1) Continue``, and type the passphrase when it asks for the disk
+passphrase.  Rescue mode mounts the system under :file:`/mnt/sysroot`.  Run
+:command:`chroot /mnt/sysroot`, and then follow the list below from the step
+"Make your changes" to the end.
+
+Without a recovery passphrase, rescue mode cannot mount an encrypted install by
+itself.  The copy of :file:`/etc/.cryptcreds` in the :term:`initrd` files in the
+unencrypted :file:`/boot` partition unlocks the disk instead.  Extract it from
+the rescue shell:
+
+#. Boot the installation media in rescue mode.  At the menu, choose
+   ``3) Skip to shell``, and press :kbd:`Enter` to get the shell.
+
+#. Find the encrypted partition and the :file:`/boot` partition:
+
+   .. code-block:: bash
+
+      luks=$(blkid -t TYPE=crypto_LUKS -o device)
+      boot=$(lsblk -lnpo NAME,FSTYPE "/dev/$(lsblk -dno PKNAME "$luks")" \
+        | awk '$2 == "ext4" {print $1}')
+      echo "LUKS: $luks  /boot: $boot"
+
+   Each variable must hold exactly one device.  The default SIMP partitioning
+   has one ``crypto_LUKS`` partition, and :file:`/boot` is the ``ext4``
+   partition on the same disk.  The second command looks only at that disk,
+   because the installation environment has ``ext4`` devices of its own, such
+   as :file:`/dev/loop1` and :file:`/dev/mapper/live-rw` on EL8 and EL9.
+
+#. Mount the :file:`/boot` partition:
+
+   .. code-block:: bash
+
+      mkdir -p /mnt/boot
+      mount -o ro "$boot" /mnt/boot
+
+#. Pick the newest initrd of an installed kernel, and check how it
+   starts:
+
+   .. code-block:: bash
+
+      img=$(ls -v /mnt/boot/initramfs-*.$(arch).img | tail -n 1)
+      head -c 6 "$img"; echo
+
+   If the output is ``070701``, the image starts with an uncompressed early
+   microcode archive.  This is the case on a default install of EL8, EL9 and
+   EL10.  Skip that archive and extract the key from the compressed archive
+   after it:
+
+   .. code-block:: bash
+
+      ( cpio -t > /dev/null; zcat | cpio -i --to-stdout etc/.cryptcreds ) \
+        < "$img" > /tmp/cryptcreds
+
+   For any other output, extract the key directly:
+
+   .. code-block:: bash
+
+      zcat "$img" | cpio -i --to-stdout etc/.cryptcreds > /tmp/cryptcreds
+
+   :command:`cpio` prints the number of blocks it read.  :file:`/tmp/cryptcreds`
+   must not be empty: check that :command:`wc -c < /tmp/cryptcreds` prints
+   ``256``.  If :command:`zcat` reports ``not in gzip format``, the image is
+   compressed with ``zstd``, which :program:`dracut` uses only when the
+   :package:`zstd` package is installed.  Run the same command with
+   :command:`zstdcat` in place of :command:`zcat`.  The EL8 and EL9
+   installation media include :command:`zstdcat`, but the EL10 media do not.
+
+#. Unlock the encrypted partition and activate its logical volumes:
+
+   .. code-block:: bash
+
+      cryptsetup luksOpen --key-file /tmp/cryptcreds "$luks" luks-root
+      vgchange -ay
+
+#. Add a recovery passphrase, so that next time you can choose
+   ``1) Continue`` instead of following these steps:
+
+   .. code-block:: bash
+
+      cryptsetup luksAddKey --pbkdf pbkdf2 --key-file /tmp/cryptcreds "$luks"
+
+   :command:`cryptsetup` asks for the new passphrase twice.  Choose one that
+   meets the rules in :ref:`ig-disk-encryption-recovery`, and keep a copy in a
+   secure place off the system.  Here :command:`cryptsetup` checks it only
+   against the installation media's own password policy, which is weaker than
+   SIMP's, so check it against those rules yourself.
+
+   Rescue mode does not run in :term:`FIPS` mode, so without
+   ``--pbkdf pbkdf2``, :command:`cryptsetup` would protect the passphrase with
+   Argon2, which is not FIPS compliant.  The installer uses PBKDF2 for the same
+   reason.
+
+#. Mount the root file system and change into it:
+
+   .. code-block:: bash
+
+      mkdir -p /mnt/sysroot
+      mount /dev/VolGroup00/RootVol /mnt/sysroot
+      for fs in dev proc sys; do mount --bind /$fs /mnt/sysroot/$fs; done
+      chroot /mnt/sysroot
+
+   ``VolGroup00/RootVol`` is the root logical volume of the default SIMP
+   partitioning.  Run :command:`lvs` to list the logical volumes.
+
+#. Make your changes.  For example, to set the ``simp`` password:
+
+   .. code-block:: bash
+
+      passwd simp
+
+#. If you changed any files, have the system relabel them for SELinux when it
+   next boots:
+
+   .. code-block:: bash
+
+      touch /.autorelabel
+
+   SELinux is not active in the :command:`chroot`, so a file written there
+   gets the wrong SELinux label.  For example, :command:`passwd` leaves
+   :file:`/etc/shadow` labelled ``etc_t`` instead of ``shadow_t``.  The
+   relabel runs once, early in the next boot, and restarts the system.
+
+#. Run :command:`exit` twice: once to leave the :command:`chroot`, and once
+   to leave the rescue shell.  The system restarts.
+
+:file:`/tmp/cryptcreds` is in the memory of the installation environment, and
+it is gone after you restart.
+
 Replacing the Current Password
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

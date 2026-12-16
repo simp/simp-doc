@@ -1,7 +1,7 @@
 .. _changelog-latest:
-.. _changelog-6.6.0:
+.. _changelog-7.0.0:
 
-SIMP Community Edition (CE) 6.6.0
+SIMP Community Edition (CE) 7.0.0
 =================================
 
 .. raw:: pdf
@@ -16,6 +16,8 @@ SIMP Community Edition (CE) 6.6.0
   PageBreak
 
 
+.. _changelog-7.0.0-os-compatibility:
+
 OS compatibility
 ----------------
 
@@ -23,38 +25,65 @@ OS compatibility
   :depth: 2
   :local:
 
-This release is known to work with:
+This release supports the following operating systems on x86_64:
 
-  * CentOS 7.0 2009 x86_64
-  * CentOS 8.5 2111 x86_64
-  * CentOS 8 Stream 20220423 x86_64
-  * OEL 7.9 x86_64
-  * OEL 8.5 x86_64
-  * RHEL 7.9 x86_64
-  * RHEL 8.5 x86_64
+* AlmaLinux 8, 9 and 10
+* CentOS Stream 9 and 10
+* Oracle Linux 8, 9 and 10
+* Red Hat Enterprise Linux 8, 9 and 10
+* Rocky Linux 8, 9 and 10
 
+.. todo::
 
-Full support for EL8
+   List the OS point releases this release is known to work with.
+
+EL9 and EL10 support
 ^^^^^^^^^^^^^^^^^^^^
 
-This release introduces **full** EL8 support for the SIMP Puppet server and
-agents across the entire SIMP framework.
+This release adds support for EL9 and EL10.
 
-EL8 support :ref:`was previously limited <changelog-6-5-0-el8-client-only>` to
-managing Puppet agents with the core SIMP Puppet modules.
+A few modules do not support EL10 yet:
 
-EL6 support has been removed
+* :pupmod:`simp/dhcp`: EL10 does not ship the ISC DHCP server, and the module
+  cannot manage Kea, the DHCP server that EL10 ships instead.
+* :pupmod:`simp/mate`
+* :pupmod:`simp/vnc`: EL10 does not ship TigerVNC.
+* :pupmod:`simp/x2go`
+
+.. todo::
+
+   Say whether an EL10 host can be a SIMP server.  A SIMP server needs a DHCP
+   server for PXE installs, and EL10 has only Kea, which SIMP cannot manage
+   yet (simp/pupmod-simp-dhcp#143).  Unless Kea support is in the release,
+   EL10 is supported only for managed systems, and ``simp config`` and
+   ``simp bootstrap`` refuse to set up an EL10 SIMP server.
+
+AlmaLinux and Rocky Linux support
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+This release adds support for AlmaLinux and Rocky Linux 8, 9 and 10, alongside
+Red Hat Enterprise Linux and Oracle Linux.
+
+EL7 support has been removed
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-EL6 is EOL and is no longer supported by SIMP CE.
+EL7 reached the end of its maintenance on 2024-06-30, and is no longer
+supported by SIMP CE.  No module in this release supports EL7, so catalogs for
+EL7 systems may fail to compile.
 
-All logic and testing in support of EL6 has been **completely removed** from
-the entire SIMP framework.
+If you require further support for EL7 systems, consider purchasing commercial
+support.
 
-If you require further support for EL6 systems, consider purchasing commercial support.
+CentOS Linux 8 and CentOS Stream 8 support has been removed
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+CentOS Linux 8 reached its end of life on 2021-12-31, and CentOS Stream 8 on
+2024-05-31.  Neither is supported by this release.  Move these systems to
+another EL8 distribution, or to a supported major release.
 
-.. _changelog-6.6.0-breaking-changes:
+CentOS Stream 9 and 10 are supported.
+
+.. _changelog-7.0.0-breaking-changes:
 
 Breaking Changes
 ----------------
@@ -63,755 +92,350 @@ Breaking Changes
   :depth: 2
   :local:
 
-ISOs Unpack into Unique Repository Paths
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.. todo::
 
-The directory structure of yum repositories unpacked from SIMP ISOs has changed.
+   Add the remaining breaking changes.
 
-Previously, all SIMP RPMs were placed into a single yum repository on the SIMP
-server, under :file:`/var/www/yum/SIMP/`.  This directory structure wasn't
-flexible enough to serve multiple operating systems/releases simultaneously
-without significant customization.
+.. _changelog-7.0.0-openvox:
 
-Starting from this release, repositories will be placed under the directory
-structure :file:`/var/www/yum/SIMP/<os name>/<os version>/<arch>/`, which
-mirrors the layout of the base operating system repositories.
+SIMP runs on OpenVox instead of Puppet
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The :program:`unpack_dvd` script has been updated to ensure that only
-compatible items are unpacked into the underlying repository.  If
-the script detects incompatibilities, it will fail and provide guidance.
+SIMP 6.6.0 ran on Puppet 6 or 7.  This release runs on :term:`OpenVox` 9, the
+community fork of Puppet maintained by Vox Pupuli.  The modules in this
+release support OpenVox 8 and 9, and no longer support Puppet 6 or 7.
 
-Rsyslog < 8.24.0 is no Longer Supported
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OpenVox ships its own packages, from its own repository at
+https://yum.voxpupuli.org.  The Puppet repositories, including the ones that
+earlier SIMP release RPMs set up, carry packages that conflict with them, so
+disable those repositories before installing the OpenVox packages.  See
+:ref:`changelog-7.0.0-rpm-updates` for the package names.
 
-Due to vendor recommendations, :pupmod:`simp/rsyslog` no longer supports
-:program:`rsyslog` versions under 8.24.0
+The commands, paths and service names do not change.  For example, the agent
+is still :program:`puppet`, under :file:`/opt/puppetlabs`, and the server's
+service is still ``puppetserver``.
 
-If you need to support older versions of :program:`rsyslog`, please use
-:pupmod:`simp/rsyslog` 7.6.4 in an alternate :term:`Puppet environment`.
+OpenVox 8 and later include the changes that Puppet 8 made, which affect
+manifests and Hiera data written for Puppet 6 or 7.  See `Upgrading from
+Puppet 7 to Puppet 8`_ for the full list.  Among them:
 
-SSSD < 1.16.0 is no Longer Supported
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+* Agents no longer send the legacy facts, such as ``fqdn``, ``hostname``,
+  ``domain`` and ``operatingsystem``.  Use the structured facts instead, such
+  as ``networking.fqdn`` and ``os.name``.  Check your :file:`hiera.yaml`, Hiera
+  data and :file:`site.pp`: a Hiera path that interpolates a legacy fact, such
+  as ``hosts/%{::fqdn}.yaml``, no longer matches any file.  The
+  :file:`hiera.yaml` and :file:`site.pp` in the SIMP environment skeleton use
+  the structured facts.
+* ``strict_variables`` is on and ``strict`` is ``error`` by default, so a
+  manifest that reads an unknown variable, or does something that Puppet 7
+  only warned about, fails to compile.
+* The agent runs Ruby 4.0, and the server runs JRuby 10.  Check your own
+  custom facts, functions, types and providers.
 
-There are multiple issues in versions of :program:`sssd` prior to 1.16.0.
-Users should upgrade to the latest release.
+.. todo::
 
-.. _changelog-6.6.0-significant-updates:
+   Link to the upgrade guide for moving a SIMP 6.6.0 server and its agents to
+   OpenVox 9 (simp/simp-doc#509).
+
+.. _changelog-7.0.0-compliance-engine:
+
+The Compliance Engine replaces simp/compliance_markup
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/compliance_markup` has been removed from the release.  Its
+:term:`Hiera backend` is replaced by the one in :pupmod:`simp/compliance_engine`,
+which reads the same compliance profile data and enforces it in the same way,
+through :term:`automatic parameter lookup`.  The ``simp`` package requires
+:package:`pupmod-simp-compliance_engine`.
+
+Upgrading the SIMP packages does not change the :file:`hiera.yaml`, Hiera data
+or :file:`site.pp` of an existing environment.
+:ref:`upgrade-7.0.0-compliance-engine` in
+:ref:`ug-version-specific-upgrade-instructions` lists the changes to make to
+it.  In addition:
+
+* Remove the :package:`pupmod-simp-compliance_markup` package before you
+  upgrade.  Its release in SIMP 6.6.0 requires older versions of
+  :pupmod:`simp/simplib` and :pupmod:`puppetlabs/stdlib` than this release
+  ships, and the ``simp`` package does not remove it.
+
+* Rename ``compliance_markup::compliance_map``, if you set it, to
+  ``compliance_engine::compliance_map``.
+
+  To keep reading the old ``compliance_markup::*`` keys while you move, set
+  the ``compliance_markup_compatibility`` option on the hierarchy level.  The
+  backend then merges the old keys with the new ones:
+
+  .. code-block:: yaml
+
+     - name: SIMP Compliance Engine
+       lookup_key: compliance_engine::enforcement
+       options:
+         compliance_markup_compatibility: true
+
+* :pupmod:`simp/compliance_engine` is only a Hiera backend: it has no class,
+  and does not write compliance reports, so the ``compliance_markup`` class
+  parameters, such as ``compliance_markup::report_types``, have no
+  replacement.
+
+Compliance profiles
+~~~~~~~~~~~~~~~~~~~
+
+The ``disa_stig`` and ``nist_800_53:rev4`` profiles, which
+:pupmod:`simp/compliance_markup` and the SIMP modules shipped, have been
+removed.  A profile name that no module defines is logged as an error and
+ignored, so remove these names from ``compliance_engine::enforcement``.
+
+* DISA STIG profiles for Red Hat Enterprise Linux 8, 9 and 10 and Oracle Linux
+  8 and 9 are in the ``sicura/simp_enterprise_el_disa`` module
+  (:package:`pupmod-sicura-simp_enterprise_el_disa`), which the
+  :package:`simp-extras` package installs.
+  :ref:`upgrade-7.0.0-compliance-engine` lists their names.
+* There is no NIST 800-53 profile in this release.
+
+The selinux_login type moved to simp/vox_selinux
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/selinux` 5.0.0 no longer ships a ``selinux_login`` type and
+provider, and requires :pupmod:`simp/vox_selinux` 6.0.0 or later.
+:pupmod:`simp/vox_selinux` 6.0.0 and later ship their own ``selinux_login``
+type, with different properties, so earlier :pupmod:`simp/selinux` releases
+cannot be used with them.
+
+If you set ``simp::admin::set_selinux_login``, use the :pupmod:`simp/simp`
+release that ships with this release.  Earlier :pupmod:`simp/simp` releases
+declare the removed ``selinux_login`` type.
+
+.. todo::
+
+   Name the simp/simp release that declares vox_selinux::login.
+
+If you declare ``selinux_login`` resources directly, declare
+``vox_selinux::login`` instead:
+
+.. code-block:: puppet
+
+   vox_selinux::login { '%administrators':
+     selinux_login_name => '%administrators',
+     selinux_user       => 'staff_u',
+     selinux_mlsrange   => 's0-s0:c0.c1023',
+   }
+
+``selinux::login_resources`` still works, and now declares
+``vox_selinux::login`` for each entry:
+
+* Use the ``selinux_user`` and ``selinux_mlsrange`` keys.  The old ``seuser``
+  and ``mls_range`` keys still work, but log a deprecation warning.
+* An entry that is not ``ensure: absent`` must set ``selinux_user`` (or the
+  deprecated ``seuser``).  An entry that sets only an MLS range, to change an
+  existing mapping, now fails to compile.
+* If an entry sets both spellings of the same key, such as ``seuser`` and
+  ``selinux_user``, the new key wins and the old one is ignored with a
+  warning.  This can happen when different Hiera layers set the same login,
+  because ``selinux::login_resources`` is deep merged.
+* Write MLS ranges in their untranslated form, such as ``s0-s0:c0.c1023``.
+  A translated name such as ``SystemLow-SystemHigh`` is reapplied on every
+  run.
+* An entry that does not set ``selinux_mlsrange`` gets the default MLS range
+  of its SELinux user, and replaces the range of an existing mapping.
+  Previously, the existing range was kept.
+
+.. code-block:: yaml
+
+   selinux::login_resources:
+     '%administrators':
+       selinux_user: staff_u
+       selinux_mlsrange: s0-s0:c0.c1023
+
+Declare each login in only one place.  A login that appears in both
+``selinux::login_resources`` and a ``vox_selinux::login`` declaration fails to
+compile with a duplicate declaration error.
+
+simp/selinux fails if vox_selinux::mode or vox_selinux::type is set
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:pupmod:`simp/selinux` manages :file:`/etc/selinux/config` and the running
+SELinux mode.  When ``vox_selinux::mode`` or ``vox_selinux::type`` is set,
+:pupmod:`simp/vox_selinux` edits the same settings, and the two modules can
+undo each other's changes.  :pupmod:`simp/selinux` 5.0.0 now fails to compile
+when either is set, even to a value that matches its own.  The same applies to
+``vox_selinux::config::mode`` and ``vox_selinux::config::type`` in Hiera.
+
+Remove them from Hiera, and set the matching :pupmod:`simp/selinux` parameter
+instead:
+
++--------------------------+------------------------+
+| Remove                   | Set instead            |
++==========================+========================+
+| ``vox_selinux::mode``    | ``selinux::ensure``    |
++--------------------------+------------------------+
+| ``vox_selinux::type``    | ``selinux::mode``      |
++--------------------------+------------------------+
+
+``selinux::mode`` accepts ``targeted`` and ``mls``.  The ``minimum`` policy
+type that ``vox_selinux::type`` accepts has no equivalent.
+
+Enabling SELinux on a disabled host boots in permissive mode first
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A host that boots with SELinux disabled (``selinux=0`` on the kernel command
+line, or ``SELINUX=disabled`` in :file:`/etc/selinux/config`) has an unlabeled
+filesystem.  Earlier :pupmod:`simp/selinux` releases set such a host to boot
+straight into enforcing mode, and with ``selinux::kernel_enforce`` the host
+stopped early in boot, because systemd could not start.
+
+When SELinux is disabled and ``selinux::ensure`` enables it,
+:pupmod:`simp/selinux` 5.0.0 now:
+
+#. sets the host to boot in permissive mode (``SELINUX=permissive``, and
+   ``enforcing=0`` when ``selinux::kernel_enforce`` is set) and requests a
+   relabel, whatever ``selinux::autorelabel`` is set to;
+#. switches the host to enforcing on the first Puppet run after it boots with
+   SELinux enabled.
+
+Enabling SELinux therefore takes a reboot and another Puppet run before the
+host enforces.
+
+Facter reports SELinux disabled in most image builds and containers, so images
+built with :pupmod:`simp/selinux` also get ``SELINUX=permissive`` and
+:file:`/.autorelabel`.  If your image tooling labels the filesystem itself, set
+``selinux::permissive_first_boot`` to ``false`` to write the target state
+directly.
+
+.. _changelog-7.0.0-deprecation-notices:
+
+Deprecation Notices
+-------------------
+
+.. contents::
+  :depth: 2
+  :local:
+
+simp/selinux and simp/vox_selinux will be replaced by puppet/selinux
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A future major release of SIMP will remove :pupmod:`simp/selinux` and
+:pupmod:`simp/vox_selinux`, and use :pupmod:`puppet/selinux` instead.
+:pupmod:`simp/vox_selinux` is a renamed copy of :pupmod:`puppet/selinux`.
+This deprecation does not require any changes for this release.
+
+Some Hiera keys keep their names but change their meaning, so plan the move
+from this table:
+
++------------------------------------------+----------------------------------+
+| simp/selinux or simp/vox_selinux         | puppet/selinux                   |
++==========================================+==================================+
+| ``selinux::ensure`` (``enforcing``,      | ``selinux::mode``                |
+| ``permissive``, ``disabled``, or         |                                  |
+| ``true``/``false``, which mean           |                                  |
+| ``enforcing``/``disabled``)              |                                  |
++------------------------------------------+----------------------------------+
+| ``selinux::mode`` (``targeted`` or       | ``selinux::type``                |
+| ``mls``)                                 |                                  |
++------------------------------------------+----------------------------------+
+| ``selinux::login_resources``             | ``selinux::login``               |
++------------------------------------------+----------------------------------+
+| ``vox_selinux::<key>``                   | ``selinux::<key>``               |
++------------------------------------------+----------------------------------+
+
+``selinux::login`` also takes entries of a different shape than
+``selinux::login_resources``, so you cannot copy entries across unchanged:
+
+* Each entry is keyed by a resource title, not by the login name, and must
+  set ``selinux_login_name`` and ``selinux_user``.
+* Every value must be a string, so the Boolean ``force`` key is rejected.
+  :pupmod:`puppet/selinux` has no equivalent of the ``force`` guard on
+  removing the ``__default__`` and ``root`` mappings, and does not request a
+  relabel when they change.
+
+The `retirement tracking issue`_ lists the :pupmod:`simp/selinux` features
+that :pupmod:`puppet/selinux` does not have yet, and where each one will go.
+
+.. _changelog-7.0.0-significant-updates:
 
 Significant Updates
 -------------------
 
-.. contents::
-  :depth: 3
-  :local:
+.. todo::
 
-
-.. _changelog-6.6.0-el8-server-support:
-
-SIMP Server Support on EL8
-^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-This release provides full support for managing SIMP Puppet servers on EL8.
-
-Puppet 7 Support
-^^^^^^^^^^^^^^^^
-
-All SIMP Puppet modules now work with both Puppet 6 and Puppet 7.
-
-
-Puppet 5 Support Removed
-^^^^^^^^^^^^^^^^^^^^^^^^
-
-Puppet 5 is EOL and support for it has been removed from all modules.
-
-
-PuppetDB no Longer Configured by Default
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-A review of the newer :program:`puppetserver` defaults as well as the concept
-of "only run what you require" led to the removal of :program:`puppetdb` as
-a default installed/configured application.
-
-This change should make it easier to run in resource-limited environments.
-
-Existing systems will not be affected, but new systems will need to enable
-:program:`puppetdb` per :ref:`ht-enable-puppetdb`.
-
-
-389 DS replaces OpenLDAP on EL8
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-On EL8, :term:`389 Directory Server` replaces the (deprecated) :term:`OpenLDAP`
-server as the default LDAP service.
-
-Existing infrastructures will not be affected on upgrade, but new environments
-will need to configure correctly for their environment's LDAP server.
-
-LDAP Clients are still able to connect to either OpenLDAP server or 389 DS as
-necessary. :ref:`Please read the upgrade guide <before-upgrading-to-6.6.0>` if
-you are switching from OpenLDAP to 389 DS. New systems will require no
-additional configuration.
-
-.. TODO::
-
-   * Confirm that the upgrade guide link above is enough
-   * Otherwise, add links to the appropriate documentation sections
-   * FIXME: When done, remove this notice
-
-
-Switch from Cron to Systemd
-^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-With the deprecation of EL6, all supported OSes use systemd.  The framework
-is now in a position to take advantage of systemd-specific features that
-improve system maintenance and administration.
-
-Where possible, all SIMP puppet modules have been updated to replace old
-:program:`cron` jobs with :program:`systemd` timers. This enhances execution
-control and reporting for the scheduled jobs.
-
-This practice may eventually enable systems to opt out of installing
-:program:`cron` altogether, to the benefit of certain compliance profiles.  It
-also has the benefit of being easier to manage.
-
-Switch from Iptables to Firewalld
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-All SIMP modules now use :program:`firewalld` by default instead of directly
-managing :program:`iptables`. In general, the transition should be seamless for
-users unless advanced :program:`iptables` rulesets were being managed (NAT,
-etc...).
-
-Users still have the ability to directly manage :program:`iptables` rules, but
-should be aware that there will be no further development on
-:pupmod:`simp/iptables` outside of maintaining the shims that hook it into
-:program:`firewalld`.
-
-.. _changelog-6.6.0-security-anouncements:
+   Add the significant updates.
 
 Security Announcements
 ----------------------
 
-.. TODO::
+.. todo::
 
-   Were there really no security announcements?
+   Add the security announcements.
 
-.. contents::
-  :depth: 2
-  :local:
-
-.. _changelog-6.6.0-rpm-updates:
+.. _changelog-7.0.0-rpm-updates:
 
 RPM Updates
 -----------
 
-Puppet RPMs
-^^^^^^^^^^^
+OpenVox RPMs
+^^^^^^^^^^^^
+
+The OpenVox packages replace the Puppet packages:
+
++-----------------------------+-------------------------------+
+| Puppet package              | OpenVox package               |
++=============================+===============================+
+| :package:`puppet-agent`     | :package:`openvox-agent`      |
++-----------------------------+-------------------------------+
+| :package:`puppetserver`     | :package:`openvox-server`     |
++-----------------------------+-------------------------------+
+| :package:`puppetdb`         | :package:`openvoxdb`          |
++-----------------------------+-------------------------------+
+| :package:`puppetdb-termini` | :package:`openvoxdb-termini`  |
++-----------------------------+-------------------------------+
 
 .. todo::
 
-   Update the RPM list
-
-The following Puppet RPMs are packaged with the SIMP 6.6.0 ISOs:
-
-+-----------------------------+----------------------+
-| Package                     | Version              |
-+=============================+======================+
-| :package:`puppet-agent`     | 6.27.1-1 or 7.16.0-1 |
-+-----------------------------+----------------------+
-| :package:`puppet-bolt`      | 3.22.1-1             |
-+-----------------------------+----------------------+
-| :package:`puppetdb`         | 6.21.0-1 or 7.10.1-1 |
-+-----------------------------+----------------------+
-| :package:`puppetdb-termini` | 6.21.0-1 or 7.10.1-1 |
-+-----------------------------+----------------------+
-| :package:`puppetserver`     | 6.19.0-1 or 7.7.0-1  |
-+-----------------------------+----------------------+
+   Add the OpenVox package versions this release was tested with, and the
+   rest of the RPM updates.
 
 Removed Puppet Modules
 ----------------------
 
-The following modules were removed from the release:
+.. todo::
 
-* :package:`simp_pki_service`
-* :package:`simp_bolt`
+   List the removed modules.
 
 Replaced Puppet Modules
 -----------------------
 
-+---------------------------+-------------------------+
-| Original                  | Replacement             |
-+===========================+=========================+
-| :pupmod:`aboe/chrony`     | :pupmod:`puppet/chrony` |
-+---------------------------+-------------------------+
-| :pupmod:`camptocamp/kmod` | :pupmod:`puppet/kmod`   |
-+---------------------------+-------------------------+
+.. todo::
 
-.. _changelog-6.6.0-fixed-bugs:
+   List the rest of the replaced modules and their replacements.
+
++----------------------------------+----------------------------------+
+| Original                         | Replacement                      |
++==================================+==================================+
+| :pupmod:`simp/compliance_markup` | :pupmod:`simp/compliance_engine` |
++----------------------------------+----------------------------------+
+
+.. _changelog-7.0.0-fixed-bugs:
 
 Fixed Bugs
 ----------
 
-.. contents::
-  :depth: 2
-  :local:
+.. todo::
 
-pupmod-simp-auditd
-^^^^^^^^^^^^^^^^^^
-
-* Aligned the EL8 STIG settings
-* Always add the :code:`head` rules since they are required for proper
-  functionality of the system
-* Use :code:`-F key=` instead of :code:`-k` to match the STIG recommendations
-* Switched the audit rules to :code:`always,exit` instead of
-  :code:`exit,always` to match the man pages
-
-pupmod-simp-aide
-^^^^^^^^^^^^^^^^
-
-* Changed to using :code:`--check` instead of :code:`-C` by default to match
-  the expectation of most security scanners
-* Randomized the scheduling :code:`minute` field so that I/O load is reduced on
-  hosting platforms
-
-pupmod-simp-cron
-^^^^^^^^^^^^^^^^
-
-* Manage the :program:`cron` packages by default
-
-pupmod-simp-fips
-^^^^^^^^^^^^^^^^
-
-* Use the :program:`simplib__crypto_policy_state` fact instead of
-  :program:`crypto_policy__state`
-* Ensure that :program:`dracut_rebuild` is called when the :code:`fips` kernel
-  parameter is changed
-
-pupmod-simp-gdm
-^^^^^^^^^^^^^^^
-
-* Fixed minor errors in the :file:`compliance_markup` data
-* Properly handle integration of :program:`systemd-logind` with the
-  :code:`hidepid` flag on :file:`/proc`
-* Added a :code:`pam_access` entry for the :program:`gdm` user so that the
-  greeter session can start
-
-pupmod-simp-haveged
-^^^^^^^^^^^^^^^^^^^
-
-* Mask the :program:`haveged` service when disabling it so that it is not
-  restarted on reboot
-* Ensure that :program:`haveged` does not start if :program:`rngd` is running
-
-pupmod-simp-incron
-^^^^^^^^^^^^^^^^^^
-
-* No longer pin the version of :program:`incron` since the upstream versions
-  have been fixed
-
-pupmod-simp-libreswan
-^^^^^^^^^^^^^^^^^^^^^
-
-* Removed obsolete configuration items that prevented functionality on EL8:
-
-  * :code:`libreswan::ikeport`
-  * :code:`libreswan::nat_ikeport`
-  * :code:`libreswan::klipsdebug`
-  * :code:`libreswan::perpeerlog`
-  * :code:`libreswan::perpeerlogdir`
-
-pupmod-simp-libvirt
-^^^^^^^^^^^^^^^^^^^
-
-* Removed :package:`ipxe-roms` from the OEL package lists since they are now
-  optional
-
-pupmod-simp-network
-^^^^^^^^^^^^^^^^^^^
-
-* Ensure that the :code:`network::eth` defined type honors the
-  :code:`network::auto_restart` parameter
-
-pupmod-simp-nfs
-^^^^^^^^^^^^^^^
-
-* Added :code:`_netdev` to the default mount options
-* Ensure that :code:`remote-fs.target` is enabled
-
-pupmod-simp-ntpd
-^^^^^^^^^^^^^^^^
-
-* Fixed a bug where :code:`ntp::allow::rules` was not being honored
-* Added :code:`simp_options::ntp::servers` to the default lookup list for
-  :code:`ntpd::servers`
-
-pupmod-simp-openscap
-^^^^^^^^^^^^^^^^^^^^
-
-* Fixed the default data stream name in EL7
-
-pupmod-simp-pam
-^^^^^^^^^^^^^^^
-
-* Silenced unnecessary TTY messages
-* Added default Hiera deep merges for :code:`pam::access::users` and
-  :code:`pam::limits::rules`
-* Fixed a bug in :file:`system-auth` where :program:`pam_tty_audit` was not
-  skipped if the login did not have a TTY. This prevented the GDM service login
-  from succeeding.
-* Set :program:`quiet` on :program:`pam_listfile` so that warnings do not get
-  logged that look like authentication failures
-
-pupmod-simp-pupmod
-^^^^^^^^^^^^^^^^^^
-
-* Changed all instances of setting items in the :code:`master` section to use
-  :code:`server` instead
-* Updated :code:`pupmod::conf` to automcatically switch :code:`master` to :code:`server`
-* Automatically remove items from the puppet config in the :code:`master` section that are set in
-  the :code:`server` section
-* Added :code:`pupmod::master::sysconfig::use_code_cache_flushing` to reduce
-  excessive memory usage
-* Removed SHA1 ciphers from the server cipher list
-* Disconnected the puppetserver from the system FIPS libraries since it causes
-  conflicts with the vendor provided settings
-* Allow :code:`pupmod::puppet_server` to accept Arrays
-* Properly configure the server list when multiple puppet servers are specified
-* Converted all :program:`cron` settings to :program:`systemd` timers
-* Converted the 'cleanup' jobs to :program:`systemd.tmpfile` jobs
-* Fixed a bug where the :code:`pupmod::master::sysconfig` class was not being
-  applied
-* Get :program:`certname` from trusted facts only for authenticated remote
-  requests
-* Fix bolt compatibility
-
-pupmod-simp-resolv
-^^^^^^^^^^^^^^^^^^
-
-* Fixed bugs in the Augeas template
-* Use configuration files to manage the global :program:`NetworkManager`
-  configuration
-
-pupmod-simp-rkhunter
-^^^^^^^^^^^^^^^^^^^^
-
-* Changed the :code:`minute` parameter on scheduled tasks to a random number to
-  reduce I/O load on hosting platforms
-* Updated to use :program:`systemd` timers instead of :program:`cron` by default
-* Added default :code:`user_fileprop_files_dirs` to covert he puppet
-  applications
-* Ensure that the initial :program:`propupd` command runs after the puppet run
-  is complete
-* Added a :code:`rkhunter::propupd` class to ensure that the first cut of
-  properties is updated after all packages have competed in the puppet run
-
-pupmod-simp-rsync
-^^^^^^^^^^^^^^^^^
-
-* Fixed the documentation
-* Noted that :program:`sebool_use_nfs` and :program:`sebool_cifs` will be
-  deprecated in the future
-
-pupmod-simp-rsyslog
-^^^^^^^^^^^^^^^^^^^
-
-* Fixed a bug where the :program:`rsyslog` service would start without errors
-  but fail to log when :code:`rsyslog::config::default_template` was set to
-  :code:`traditional`
-
-pupmod-simp-selinux
-^^^^^^^^^^^^^^^^^^^
-
-* Fixed a dependency cycle when using :code:`vox_selinux::boolean`
-* Fixed a bug where the module would attempt to create :code:`selinux_login`
-  resources when :code:`selinux::login_resources` was set but :program:`selinux`
-  was disabled
-
-pupmod-simp-simp
-^^^^^^^^^^^^^^^^
-
-* Updated :code:`simp::yum::repo::local_os_updates` to use the gpg keys installed into :file:`<yum
-  directory>/SIMP/GPGKEYS` to work around changes in EL8
-* Corrected the :code:`HeapDumpOnOutOfMemoryError` setting for :program:`puppetdb`
-* Ensure that :program:`nsswitch` :program:`SSSD` options for :file:`sudoers` do
-  not stop on files
-* Do not include the :code:`auditors` :program:`sudo` user specification if the
-  aliases have not been included
-* Added the following to the :file:`sudoers` defaults:
-
-  * :code:`!visiblepw`
-  * :code:`always_set_home`
-  * :code:`match_group_by_gid`
-  * :code:`always_query_group_plugin`
-
-* Now use relative paths for the location for the SIMP GPG keys on YUM servers
-  by default
-* Support all valid values for :code:`simp::pam_limits::max_logins::value`
-* Added additional parameters to :code:`simp::admin` to allow for more
-  fine-grained control of global :code:`admin` and :code:`auditor`
-  :program:`sudo` rules
-
-pupmod-simp-simp_apache
-^^^^^^^^^^^^^^^^^^^^^^^
-
-* Ensure that all :code:`file` resources that manage more than permissions have
-  an :code:`ensure` attribute
-* Moved the :file:`magic` file into an EPP template to work better with
-  :program:`bolt`
-* Use :program:`systemd` to reload/restart the :program:`httpd` service
-
-pupmod-simp-simp_gitlab
-^^^^^^^^^^^^^^^^^^^^^^^
-
-* Fixed a bug where the :program:`change_gitlab_root_password` script did not
-  work with GitLab after 13.6.0
-
-pupmod-simp-simp_grub
-^^^^^^^^^^^^^^^^^^^^^
-
-* Updated the documentation to better reflect GRUB2
-
-pupmod-simp-simp_nfs
-^^^^^^^^^^^^^^^^^^^^
-
-* Fixed a bug in :program:`create_home_directories.rb` where EL8 systems could
-  not talk to EL7 LDAP servers when the servers were in FIPS mode
-
-pupmod-simp-simp_openldap
-^^^^^^^^^^^^^^^^^^^^^^^^^
-
-* Fixed :code:`pki::copy` since the :program:`ldap` group is no longer created
-  by the OpenLDAP client packages
-* Fixed :code:`Float` to :code:`String` comparison error in
-  :code:`simp_openldap::server::conf::tls_protocol_min`
-* Deprecated parameters only applicable to EL6:
-
-  * :code:`simp_openldap::client::strip_128_bit_ciphers`
-  * :code:`simp_openldap::client::nss_pam_ldapd_ensure`
-
-pupmod-simp-simplib
-^^^^^^^^^^^^^^^^^^^
-
-* Fixed the call to `klist` to properly handle cache issues
-* Increased randomization in :code:`simplib::gen_random_password`
-* :code:`simplib::cron::hour_entry` now supports comma separated lists
-* :code:`simplib::cron::minute_entry` now supports comma separated lists
-* Fixed the :program:`simplib__networkmanager` fact
-* Fixed a bug where the :program:`ipa` fact did not detect when an EL8 client
-  was joined to an IPA domain
-* Ensure that the :program:`puppet_settings` fact supports both the
-  :code:`server` and :code:`master` sections for backwards compatibility
-* Added a tertiary check to the :program:`grub_version` fact
-
-pupmod-simp-ssh
-^^^^^^^^^^^^^^^
-
-* Fixed a bug where some changes to the :program:`sshd` configuration did not
-  cause a service restart
-* Fixed a bug that caused a compilation error when
-  :code:`ssh::conf::ensure_sshd_packages` was set to :code:`true`
-* Ensure that :code:`vox_selinux` is included prior to calling
-  :code:`selinux_port`
-* Ensure that parameters that do not apply to EL8+ systems are not set on the
-  target system
-* No longer set :code:`HostKeyAlgorithms` on the client configuration by default
-
-pupmod-simp-sssd
-^^^^^^^^^^^^^^^^
-
-* Added an option to :code:`sssd::install` to prevent installation of the :program:`sssd` client to
-  increase compatibility with other operating systems
-* Fixed multiple compatibility issues with non-OpenLDAP LDAP servers
-* No longer use :code:`concat` but instead drop configuration items into the
-  :file:`/etc/sssd/conf.d` directory
-* Ensure that systems bound to FreeIPA, but not connected, do not cause
-  compilation issues
-
-pupmod-simp-stunnel
-^^^^^^^^^^^^^^^^^^^
-
-* Worked around a bug in EL7 where a connection denied by :program:`tcpwrappers` would cause
-  :program:`stunnel` to hang and spike to 100% CPU usage indefinitely. All connections are still
-  blocked by the firewall but now are always allowed in :program:`tcpwrappers`.
-
-pupmod-simp-svckill
-^^^^^^^^^^^^^^^^^^^
-
-* Added :program:`rngd` to the default list of services to never be killed
-* Removed obsolete documentation
-
-pupmod-simp-swap
-^^^^^^^^^^^^^^^^
-
-* Disable :code:`dynamic_swappiness` by default
-* Set static system swappiness to 60 by default
-
-pupmod-simp-tlog
-^^^^^^^^^^^^^^^^
-
-* Add a :code:`file` resource if the file writer is specified
-* Corrected the login in :file:`tlog.sh.epp` in the case where a user does not
-  have a login shell
-
-pupmod-simp-tpm2
-^^^^^^^^^^^^^^^^
-
-* Overrode the :program:`systemd` unit file for :program:`tpm2-abrmd` for TCTI
-  compatibility
-
-pupmod-simp-vsftpd
-^^^^^^^^^^^^^^^^^^
-
-* Fixed :program:`sysctl` updates on service restart
-
-simp-doc
-^^^^^^^^
-
-* Added HOWTO for managing PuppetDB
-* Added HOWTO for enabling client reports
-* Corrected SSL recovery documentation
-* Corrected documentation relating to using :program:`sudo` in STIG mode
-* Added documentation for using EYAML in SIMP environments
-
-simp-environment
-^^^^^^^^^^^^^^^^
-
-* Add the EYAML hierarchy to the default :file:`hiera.yaml`
-
-simp-gpgkeys
-^^^^^^^^^^^^
-
-* Fixed the target location for copying the GPG keys into the YUM repository
-* Removed EL6 keys
-* Updated the Red Hat release key
-
-simp-rsync
-^^^^^^^^^^
-
-* Removed dynamic BIND files from the list of files to :program:`rsync`
-
-simp-utils
-^^^^^^^^^^
-
-* Fixed the :program:`puppetlast` script and enabled it to read from filesystem
-  reports
-
-  * You will need to follow the instructions in :ref:`ht-enable-client-reporting`
-
-rubygem-simp-cli
-^^^^^^^^^^^^^^^^
-
-* Changed set/get from :program:`master` to :program:`server` when updating the
-  puppet configuration
-* Use the status endpoint instead of a CRL query to validate the puppetserver
-  status
-* Use puppet to set the GRUB password
-* Ensure that updating entries in :file:`/etc/hosts` is idempotent
-* Removed the :program:`LOCAL` domain from the default :program:`sssd`
-  configuration
-* No longer use the deprecated :code:`simp_options::ntpd::servers` setting
-* Simplified the instructions for the 'local user lockout' warning
-
-.. _changelog-6.6.0-new-features:
+   List the fixed bugs.
 
 New Features
 ------------
 
-.. contents::
-  :depth: 2
-  :local:
+.. todo::
 
-The following items are common to most module updates and do not warrant
-specific inclusion below. For full details, see the :file:`CHANGELOG` of all
-delivered packages.
-
-  * Removal of old Puppet version support
-  * Removal of EL6 support
-  * Addition of EL8 support
-  * Puppet module dependency updates
-
-pupmod-simp-ds389
-^^^^^^^^^^^^^^^^^
-
-* New module for managing 389 DS
-
-pupmod-simp-simp_firewalld
-^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-* Added the :pupmod:`simp/simp_firewalld` module and set it to the default on EL8+
-
-pupmod-simp-gnome
-^^^^^^^^^^^^^^^^^
-
-* Removed support for GNOME2 since EL6 is no longer supported
-* Also removed all gconf parameters and settings since they no longer have any
-  use
-
-pupmod-simp-logrotate
-^^^^^^^^^^^^^^^^^^^^^
-
-* Allow all log size configuration parameters to be specified in bytes,
-  kilobytes, megabytes, or gigabytes
-
-pupmod-simp-pam
-^^^^^^^^^^^^^^^
-
-* Added `dictcheck` and `faillock_log_file` parameter support
-* Added Amazon Linux 2 support
-* Added a :program:`pre` section for setting auth file content to work with
-  third party plugins
-* Added the ability to set extra content in the :program:`su` configuration
-
-pupmod-simp-resolv
-^^^^^^^^^^^^^^^^^^
-
-* Added the ability to precisely update the :file:`resolv.conf` contents
-* Added the ability to specify the entire contents of :file:`resolv.conf`
-* Added the ability to remove :file:`resolv.conf` completely
-
-pupmod-simp-rsyslog
-^^^^^^^^^^^^^^^^^^^
-
-Please read the module documentation and :file:`CHANGELOG` since there were
-numerous changes!
-
-* Dropped support for :program:`rsyslog` < 8.24.0
-* Added the ability to set the default template used for forwarding via
-  :code:`rsyslog::config::default_forward_template`
-* Added parameters to allow additional configuration of the modules and main
-  queue
-* Added :code:`Direct` and :code:`Disk` to the allowed main message queue types
-* Removed parameters only relevant to :program:`rsyslog` < 8.6.0
-
-  * :code:`rsyslog::config::host_list`
-  * :code:`rsyslog::config::domain_list`
-
-* Replaced obsolete parameters with modern replacements:
-
-  * :code:`rsyslog::config::action_send_stream_driver_mode` => :code:`rsyslog::config::imtcp_stream_driver_mode`
-  * :code:`rsyslog::config::action_send_stream_driver_auth_mode` => :code:`rsyslog::config::imtcp_stream_driver_auth_mode`
-  * :code:`rsyslog::config::disable_remote_dns` => :code:`rsyslog::config::net_enable_dns`
-  * :code:`rsyslog::config::suppress_noauth_warn` => :code:`rsyslog::config::net_permit_acl_warning`
-
-* Deprecated :code:`rsyslog::config::default_template` for :code:`rsyslog::config::default_file_template`
-* Updated various parts of the configuration from legacy to RainerScript format
-
-pupmod-simp-simp
-^^^^^^^^^^^^^^^^
-
-* Added EL8 support
-* Added :code:`simp::puppetdb::disable_update_checking` to disable default
-  analytics in accordance with NIST guidance
-* :program:`puppetdb` now sets :code:`UseCodeCacheFlushing` by default
-* The :program:`sssd` client configuration now sets the LDAP schema based on the
-  :code:`simp::sssd:;client::ldap_server_type`
-* The :code:`simp::sssd::client` no longer creates a :code:`LOCAL` provider
-
-pupmod-simp-simp_ds389
-^^^^^^^^^^^^^^^^^^^^^^
-
-* New module providing SIMP-specific settings for 389 DS for providing a
-  suitable replacement for OpenLDAP
-
-pupmod-simp-simp_gitlab
-^^^^^^^^^^^^^^^^^^^^^^^
-
-* Now default :code:`simp_gitlab::allow_fips` to :code:`true` which works with GitLab 14.0.0+
-
-pupmod-simp-simp_nfs
-^^^^^^^^^^^^^^^^^^^^
-
-* Provide host PKI information to upstream LDAP servers
-
-pupmod-simp-simp_options
-^^^^^^^^^^^^^^^^^^^^^^^^
-
-* Added :code:`simp_options::ntp` for more generalized configuration of both
-  :program:`ntpd` and :program:`chronyd`
-
-pupmod-simp-simpkv
-^^^^^^^^^^^^^^^^^^
-
-* Added an LDAP backend plugin
-
-pupmod-simp-simplib
-^^^^^^^^^^^^^^^^^^^
-
-* Added :code:`simplib::cron::to_systemd()` to convert :program:`cron` resource
-  parameters to :program:`systemd` timespec format
-* Added :code:`simplib::cron::expand_range()` to expand ranges into comma
-  separated strings
-* Added :code:`simplib::params2hash()` to return all of the calling scope's
-  parameters as a Hash
-* Added :program:`net.ipv6.conf.all.disable_ipv6` to the :program:`simplib_sysctl` fact
-* Added a :program:`simplib__cryhpto_policy_state` fact
-
-pupmod-simp-ssh
-^^^^^^^^^^^^^^^
-
-* Added an option to turn off managing the :code:`AuthorizedKeysFile` parameter in
-  :file:`/etc/ssh/sshd_config`
-
-pupmod-simp-sssd
-^^^^^^^^^^^^^^^^
-
-* Made installing the :program:`sssd` client optional (enabled by default)
-* No longer support :program:`sssd` < 1.16.0
-* Users can now set :code:`sssd::custom_config` to a string that will be placed
-  into :file:`/etc/sssd/conf.d/zz_puppet_custom.conf`
-* Users can optionally purge the :file:`/etc/sssd/conf.d` directory if they want
-  puppet to be authoritative
-
-pupmod-simp-sudo
-^^^^^^^^^^^^^^^^
-
-* Added the ability for users to create :code:`include` clauses in :file:`/etc/sudoers`
-
-pupmod-simp-tpm2
-^^^^^^^^^^^^^^^^
-
-* Updated :code:`tpm2::ownership` and the :program:`tpm2` fact to support
-  :package:`tpm2_tools` version 4
-* Added a provider for the :program:`tpm2_changeauth` functionality to provide
-  ownership update capabilities
-
-simp-environment
-^^^^^^^^^^^^^^^^
-
-* No longer configure :program:`puppetdb` by default
-
-simp-gpgkeys
-^^^^^^^^^^^^
-
-* Added the EL8 GPG keys
-* Added the new Puppet signing key
-
-simp-utils
-^^^^^^^^^^
-
-* Updated the :program:`unpack_dvd` scripts to work with EL8 ISOs
-* Added transition scripts for upgrading from 6.5.0 to 6.6.0
-
-rubygem-simp-cli
-^^^^^^^^^^^^^^^^
-
-* Removed management of :program:`puppetdb` components since it is no longer
-  enabled by default
-* Removed support for EL6
-* Use OpenLDAP by default on EL7 and 389 DS otherwise
-* Set the defaults for both :program:`ntpd` and :program:`chronyd`
+   List the new features.
 
 Known Bugs and Limitations
 --------------------------
 
-Below are bugs and limitations known to affect this release. If you discover
-additional problems, please `submit an issue`_ to let use know.
+.. todo::
 
-* :program:`sssd` does not always start the :program:`ds389` LDAP server immediately after kickstarting
-  an EL8 system.  An additional puppet run clears the problem.  The error in the log is
+   List the known bugs and limitations.
 
-  sssd.dataprovider.getDomains: Error [1432158215]: DP target is not configured
-
-
-.. _submit an issue: https://simp-project.atlassian.net
-.. _simp-project.com: https://simp-project.com
+.. _Upgrading from Puppet 7 to Puppet 8: https://www.puppet.com/docs/puppet/8/upgrading-from-puppet7.html
+.. _retirement tracking issue: https://github.com/simp/pupmod-simp-selinux/issues/170

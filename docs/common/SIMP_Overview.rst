@@ -4,7 +4,7 @@ organizations should not need to repeat the work of automating the basic
 components of their operating system infrastructure.
 
 Expanding upon this philosophy, SIMP also aims to take care of routine policy
-compliance to include :term:`NIST 800-53`, :term:`FIPS` 140-2, the
+compliance to include :term:`NIST 800-53`, :term:`FIPS` 140-3, the
 :term:`DISA STIG`, and the :term:`SCAP Security Guide`.
 
 By using the :term:`Puppet` automation stack, SIMP is working toward the

@@ -10,14 +10,14 @@
 # ==============================================================================
 # This pipeline uses the following GitHub Action Secrets:
 #
-#   GitHub Secret variable               Notes
-#   -------------------------------      ---------------------------------------
-#   SIMP_CORE_REF_FOR_BUILDING_RPMS      simp-core ref (tag) to use to build
-#                                        RPMs with `rake pkg:single` against
-#                                        `build/rpms/dependencies.yaml`
-#   SIMP_DEV_GPG_SIGNING_KEY             GPG signing key's secret key
-#   SIMP_DEV_GPG_SIGNING_KEY_ID          User ID (name) of signing key
-#   SIMP_DEV_GPG_SIGNING_KEY_PASSPHRASE  Passphrase to use GPG signing key
+#   GitHub Secret variable                   Notes
+#   ---------------------------------------  ---------------------------------------
+#   SIMP_CORE_REF_FOR_BUILDING_RPMS          simp-core ref (tag) to use to build
+#                                            RPMs with `rake pkg:single` against
+#                                            `build/rpms/dependencies.yaml`
+#   SIMP_RELEASE_GPG_SIGNING_KEY             GPG signing key's secret key
+#   SIMP_RELEASE_GPG_SIGNING_KEY_ID          Fingerprint of signing key
+#   SIMP_RELEASE_GPG_SIGNING_KEY_PASSPHRASE  Passphrase to use GPG signing key
 #
 # ------------------------------------------------------------------------------
 #
@@ -290,9 +290,11 @@ jobs:
         uses: simp/github-action-build-and-sign-pkg-single-rpm@v2
         id: build-and-sign-rpm
         with:
-          gpg_signing_key: ${{ secrets.SIMP_DEV_GPG_SIGNING_KEY }}
-          gpg_signing_key_id: ${{ secrets.SIMP_DEV_GPG_SIGNING_KEY_ID }}
-          gpg_signing_key_passphrase: ${{ secrets.SIMP_DEV_GPG_SIGNING_KEY_PASSPHRASE }}
+          gpg_signing_key: ${{ secrets.SIMP_RELEASE_GPG_SIGNING_KEY }}
+          gpg_signing_key_id: ${{ secrets.SIMP_RELEASE_GPG_SIGNING_KEY_ID }}
+          gpg_signing_key_passphrase: ${{ secrets.SIMP_RELEASE_GPG_SIGNING_KEY_PASSPHRASE }}
+          gpg_digest_algo: 'sha512'
+          gpg_public_key_name: 'RPM-GPG-KEY-SIMP-7'
           simp_core_ref_for_building_rpms: ${{ secrets.SIMP_CORE_REF_FOR_BUILDING_RPMS }}
           simp_builder_docker_image: 'ghcr.io/simp/simp-${{ matrix.os }}-build:${{ github.event.inputs.build_container_tag }}'
           path_to_build: "${{ (github.event.inputs.path_to_build != null && format('{0}/{1}', github.workspace, github.event.inputs.path_to_build)) || github.workspace }}"

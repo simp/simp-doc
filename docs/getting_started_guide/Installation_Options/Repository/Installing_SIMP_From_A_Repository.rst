@@ -75,10 +75,13 @@ https://yum.voxpupuli.org:
 
 .. NOTE::
 
-   :pupmod:`simp/pupmod` defaults to OpenVox 8. If you installed OpenVox 9 and
-   later set ``pupmod::master::install::install_release_package: true`` in
-   :term:`Hiera`, also set ``pupmod::master::install::version: 9``. Otherwise
-   Puppet adds the OpenVox 8 repository next to the OpenVox 9 one.
+   You do not need to set ``pupmod::master::install::install_release_package``
+   in :term:`Hiera` after installing the release package as shown above. It is
+   off by default. When it is ``true``, Puppet installs the OpenVox release
+   package for ``pupmod::master::install::version``, which defaults to ``9``
+   in :pupmod:`simp/pupmod` 13.2.0 and later. If you installed OpenVox 8 and
+   set it to ``true``, also set ``pupmod::master::install::version: 8``.
+   Otherwise Puppet adds the OpenVox 9 repository next to the OpenVox 8 one.
 
 Install The SIMP-Project Repositories
 -------------------------------------
@@ -106,6 +109,31 @@ Rebuild The DNF Cache
 .. code-block:: bash
 
    sudo dnf makecache
+
+The SIMP 7 repository is signed with the SIMP 7 signing key. The first time
+:program:`dnf` reads the repository, it asks you to import the key:
+
+.. code-block:: none
+
+   Importing GPG key 0x71FB0046:
+    Userid     : "SIMP 7 Release Signing Key <simp@simp-project.com>"
+    Fingerprint: 9009 9AA7 6586 505C D312 674A D5D4 4528 71FB 0046
+    From       : https://packages.simp-project.com/RPM-GPG-KEY-SIMP-7
+   Is this ok [y/N]:
+
+Check that the fingerprint matches the one above, then answer ``y``. The
+:command:`dnf install -y` commands below import the same key into the RPM database
+without asking again.
+
+.. NOTE::
+
+   * If you answer ``n``, or run the command without a terminal,
+     :program:`dnf` fails with a ``repomd.xml GPG signature verification
+     error``. The repository is not broken: run :command:`sudo dnf makecache`
+     again and accept the key.
+   * A :program:`dnf` command run with ``-y`` imports the key without asking.
+     Run :command:`sudo dnf makecache` and check the fingerprint before any
+     other :program:`dnf` command that uses the SIMP repository.
 
 Install the SIMP Server
 -----------------------

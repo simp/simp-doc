@@ -28,6 +28,10 @@ configuration, or their defaults are appropriate. Also, please note
 that variables beginning with ``cli::`` are only used internally by
 ``simp config``, itself. The ``cli::`` variables are written to
 ``simp_conf.yaml``, but not persisted to any Puppet hiera data files.
+Settings that only apply to the SIMP server, such as ``simp_grub::password``
+and ``sudo::user_specifications``, are written to the SIMP server's host YAML
+file. The other non-``cli::`` settings are written to
+``simp_config_settings.yaml``. See `simp config Output`_.
 
 .. IMPORTANT::
 
@@ -86,8 +90,25 @@ that variables beginning with ``cli::`` are only used internally by
 +--------------------------------+-------------------------------------------+
 | Variable                       | Description                               |
 +================================+===========================================+
-| cli::is_simp_ldap_server       | Whether the SIMP server will also be      |
-|                                | a SIMP-provided LDAP server               |
+| chrony::servers                | NTP servers for ``chronyd``; set to an    |
+|                                | alias of ``simp_options::ntp::servers``   |
++--------------------------------+-------------------------------------------+
+| cli::ensure_priv_local_user    | Whether to configure a local user with    |
+|                                | ``sudo`` and ``ssh`` access to prevent    |
+|                                | lockout after bootstrap; only asked when  |
+|                                | SIMP was not installed from the SIMP ISO; |
+|                                | *yes* or *no*                             |
++--------------------------------+-------------------------------------------+
+| cli::is_simp_ldap_server       | Whether the SIMP server will also be a    |
+|                                | SIMP-provided LDAP server                 |
++--------------------------------+-------------------------------------------+
+| cli::local_priv_user           | The local user to configure with ``sudo`` |
+|                                | and ``ssh`` access; created if it does    |
+|                                | not exist                                 |
++--------------------------------+-------------------------------------------+
+| cli::local_priv_user_password  | Hash of the password set for              |
+|                                | ``cli::local_priv_user`` when ``simp      |
+|                                | config`` creates that user                |
 +--------------------------------+-------------------------------------------+
 | cli::network::dhcp             | Whether to use DHCP for the network;      |
 |                                | *dhcp* to enable DHCP, *static* otherwise |
@@ -118,22 +139,27 @@ that variables beginning with ``cli::`` are only used internally by
 | use_internet_simp_yum_repos    | internet SIMP and SIMP dependency YUM     |
 |                                | repositories                              |
 +--------------------------------+-------------------------------------------+
-| grub::password                 | GRUB password hash                        |
+| pam::access::users             | PAM access rule that allows               |
+|                                | ``cli::local_priv_user`` to log in from   |
+|                                | anywhere                                  |
 +--------------------------------+-------------------------------------------+
-| puppetdb::master::config::\    | Port used by the puppet database          |
-| puppetdb_port                  |                                           |
+| selinux::login_resources       | Maps ``cli::local_priv_user`` to the      |
+|                                | ``staff_u`` SELinux user                  |
 +--------------------------------+-------------------------------------------+
-| puppetdb::master::config::\    | DNS name or IP of puppet database server  |
-| puppetdb_server                |                                           |
+| simp_grub::admin               | GRUB administrative user name; *root*     |
 +--------------------------------+-------------------------------------------+
-| simp_openldap::server::conf::\ | LDAP Root password hash                   |
-| rootpw                         |                                           |
+| simp_grub::password            | GRUB password hash                        |
++--------------------------------+-------------------------------------------+
+| simp_openldap::server::conf::\ | LDAP Root password hash; only set when    |
+| rootpw                         | ``simp::sssd::client::ldap_server_type``  |
+|                                | is *plain*                                |
 +--------------------------------+-------------------------------------------+
 | simp_options::\dns::search     | Search domain for DNS                     |
 +--------------------------------+-------------------------------------------+
 | simp_options::\dns::servers    | List of DNS servers for the managed hosts |
 +--------------------------------+-------------------------------------------+
-| simp_options::fips             | Enable FIPS-140-2 compliance; *true*      |
+| simp_options::fips             | Whether hosts are in FIPS mode, which is  |
+|                                | chosen when the OS is installed; *true*   |
 |                                | or *false*; value automatically set to    |
 |                                | detected system FIPS status               |
 +--------------------------------+-------------------------------------------+
@@ -141,23 +167,17 @@ that variables beginning with ``cli::`` are only used internally by
 +--------------------------------+-------------------------------------------+
 | simp_options::\ldap::base_dn   | LDAP Server Base Distinguished Name       |
 +--------------------------------+-------------------------------------------+
-| simp_options::\ldap::bind_dn   | LDAP Bind Distinguished Name              |
-+--------------------------------+-------------------------------------------+
 | simp_options::\ldap::bind_hash | LDAP Bind password hash                   |
 +--------------------------------+-------------------------------------------+
-| simp_options::\ldap::bind_pw   | LDAP Bind password                        |
-+--------------------------------+-------------------------------------------+
-| simp_options::\ldap::master    | LDAP master URI                           |
-+--------------------------------+-------------------------------------------+
-| simp_options::\ldap::sync_dn   | LDAP Sync Distinguished Name              |
+| simp_options::\ldap::bind_pw   | LDAP Bind password; generated             |
+|                                | automatically                             |
 +--------------------------------+-------------------------------------------+
 | simp_options::\ldap::sync_hash | LDAP Sync password hash                   |
 +--------------------------------+-------------------------------------------+
-| simp_options::\ldap::sync_pw   | LDAP Sync password                        |
+| simp_options::\ldap::sync_pw   | LDAP Sync password; generated             |
+|                                | automatically                             |
 +--------------------------------+-------------------------------------------+
-| simp_options::\ldap::uri       | List of LDAP server URIs                  |
-+--------------------------------+-------------------------------------------+
-| simp_options::ntpd::servers    | NTP servers                               |
+| simp_options::ntp::servers     | NTP servers                               |
 +--------------------------------+-------------------------------------------+
 | simp_options::puppet::ca       | FQDN of Puppet Certificate Authority (CA) |
 +--------------------------------+-------------------------------------------+
@@ -181,6 +201,10 @@ that variables beginning with ``cli::`` are only used internally by
 | simp::server::allow_simp_user  | Whether to allow local 'simp' user su and |
 |                                | ssh privileges                            |
 +--------------------------------+-------------------------------------------+
+| simp::sssd::client::\          | Type of LDAP server that SSSD clients     |
+| ldap_server_type               | use; *389ds* (the default on EL8+) or     |
+|                                | *plain* (OpenLDAP)                        |
++--------------------------------+-------------------------------------------+
 | simp::yum::repo::\             | Whether to enable the SIMP-managed, OS    |
 | local_os_updates::enable_repo  | Update YUM repository that the SIMP ISO   |
 |                                | installs on the SIMP server               |
@@ -195,19 +219,27 @@ that variables beginning with ``cli::`` are only used internally by
 | simp::yum::repo::\             | YUM server(s) for SIMP-managed, SIMP and  |
 | local_simp::servers            | SIMP dependency packages                  |
 +--------------------------------+-------------------------------------------+
-| sssd::domains                  | List of SSSD domains                      |
+| sssd::domains_entries          | Hash of SSSD domains, each mapped to its  |
+|                                | options; ``LDAP: {}`` when the SIMP       |
+|                                | server is also the SIMP-provided LDAP     |
+|                                | server, otherwise not set                 |
++--------------------------------+-------------------------------------------+
+| sudo::user_specifications      | ``sudo`` rule that gives                  |
+|                                | ``cli::local_priv_user`` ``root`` access  |
 +--------------------------------+-------------------------------------------+
 | svckill::mode                  | Strategy svckill should use when it       |
-|                                | encounters undeclared services;           |
-|                                | *enforcing* = shutdown and disable all    |
-|                                | services not listed in your manifests or  |
-|                                | the exclusion file *warning* = only       |
-|                                | report what undeclared services should be |
-|                                | shut down and disabled, without actually  |
-|                                | making the changes to the system          |
+|                                | encounters undeclared services (*simp*    |
+|                                | scenario only); *enforcing* = shutdown    |
+|                                | and disable all services not listed in    |
+|                                | your manifests or the exclusion file      |
+|                                | *warning* = only report what undeclared   |
+|                                | services should be shut down and          |
+|                                | disabled, without actually making the     |
+|                                | changes to the system                     |
 +--------------------------------+-------------------------------------------+
-| useradd::securetty             | A list of TTYs for which the root user    |
-|                                | can login                                 |
+| useradd::securetty             | The TTYs to list in ``/etc/securetty``    |
+|                                | (see `pupmod-simp-useradd#145`_ and       |
+|                                | `rubygem-simp-cli#266`_)                  |
 +--------------------------------+-------------------------------------------+
 
 .. _simp config Actions:
@@ -233,41 +265,72 @@ configurations.
 |               | from an official :term:`Certificate Authority`, as soon as   |
 |               | is practical.                                                |
 +---------------+--------------------------------------------------------------+
-| GRUB          |  When the user selects to set the GRUB password              |
-|               |  ``simp config`` will set the password in the appropriate    |
-|               |  grub configuration file, ``/etc/grub.conf`` or              |
-|               |  ``/etc/grub2.cfg``. After initial configuration, the GRUB   |
-|               |  password can be managed with the ``simp-simp_grub`` module. |
-|               |  See :ref:`Managing GRUB Users <grub_user_management>`       |
-|               |  for more information.                                       |
+| GRUB          | When the user selects to set the GRUB password,              |
+|               | ``simp config``                                              |
+|               |                                                              |
+|               | - Adds the password hash and the GRUB administrative user    |
+|               |   to the SIMP server host YAML file as                       |
+|               |   ``simp_grub::password`` and ``simp_grub::admin``           |
+|               | - Adds the ``simp_grub`` class to the SIMP server host YAML  |
+|               |   file                                                       |
+|               |                                                              |
+|               | Puppet then sets the GRUB password during                    |
+|               | ``simp bootstrap``. See                                      |
+|               | :ref:`Managing GRUB Users <grub_user_management>` for more   |
+|               | information.                                                 |
 +---------------+--------------------------------------------------------------+
 | LDAP          | When the SIMP server is also a SIMP-provided LDAP server,    |
 |               | ``simp config``                                              |
 |               |                                                              |
-|               | - Adds ``simp::server::ldap`` to the SIMP server host YAML   |
-|               |   file, which allows the SIMP server to act as a LDAP server |
-|               | - Adds the hash of the user-supplied LDAP root password to   |
-|               |   the SIMP server host YAML file as                          |
-|               |   ``simp_openldap::server::conf::rootpw`` to the SIMP        |
+|               | - Sets ``simp_options::ldap`` to ``true`` and generates the  |
+|               |   LDAP Bind and Sync passwords and their hashes              |
+|               | - Sets ``sssd::domains_entries`` to the SIMP-provided        |
+|               |   ``LDAP`` domain                                            |
+|               | - When ``simp::sssd::client::ldap_server_type`` is *389ds*   |
+|               |   (the default on EL8+), adds the                            |
+|               |   ``simp_ds389::instances::accounts`` class to the SIMP      |
+|               |   server host YAML file, which sets up a                     |
+|               |   :term:`389 Directory Server` accounts instance on the SIMP |
+|               |   server                                                     |
+|               | - When ``simp::sssd::client::ldap_server_type`` is *plain*,  |
+|               |   adds the ``simp::server::ldap`` class and the hash of the  |
+|               |   user-supplied LDAP root password                           |
+|               |   (``simp_openldap::server::conf::rootpw``) to the SIMP      |
+|               |   server host YAML file                                      |
 +---------------+--------------------------------------------------------------+
 | Lockout       | When the SIMP server is installed from ISO, the install      |
 | Prevention    | creates a local ``simp`` user that the SIMP server           |
-|               | configure to have both su and ssh privileges. (This user is  |
-|               | provider to prevent server lockout, as, per security policy, |
+|               | configures to have both su and ssh privileges. (This user is |
+|               | provided to prevent server lockout, as, per security policy, |
 |               | SIMP by default disables logins via ssh for all users,       |
 |               | including ``root``.) So, when SIMP is **not** installed from |
-|               | ISO, ``simp config`` does the following:                     |
+|               | ISO, ``simp config``:                                        |
 |               |                                                              |
-|               | - Warns the operator of this problem                         |
-|               | - Writes a lock file containing details on how to rectify    |
-|               |   the problem.  This lock file prevents ``simp bootstrap``   |
-|               |   from running until the user manually fixes the problem.    |
 |               | - Turns off the SIMP server configuration that allows        |
 |               |   su and ssh privileges for an inapplicable ``simp`` user.   |
+|               | - When the user selects to configure a local user            |
+|               |   (``cli::ensure_priv_local_user``):                         |
+|               |                                                              |
+|               |   - Creates the user if it does not exist, or copies its     |
+|               |     ssh ``authorized_keys`` file to ``/etc/ssh/local_keys/`` |
+|               |     if it has one                                            |
+|               |   - Adds ``pam::access::users``,                             |
+|               |     ``selinux::login_resources`` and                         |
+|               |     ``sudo::user_specifications`` entries for the user to    |
+|               |     the SIMP server host YAML file                           |
+|               |   - Reminds the user to verify that user's access after      |
+|               |     ``simp bootstrap`` and before rebooting                  |
+|               |                                                              |
+|               | - Otherwise:                                                 |
+|               |                                                              |
+|               |   - Warns the operator of this problem                       |
+|               |   - Writes a lock file containing details on how to rectify  |
+|               |     the problem.  This lock file prevents ``simp bootstrap`` |
+|               |     from running until the user manually fixes the problem.  |
 +---------------+--------------------------------------------------------------+
 | Network       | - When the user selects to configure the network interface,  |
-|               |   ``simp config`` uses Puppet to set the network interface   |
-|               |   parameters in system networking files and to bring up the  |
+|               |   ``simp config`` uses Puppet to write a NetworkManager      |
+|               |   connection profile for the interface and to bring up the   |
 |               |   interface.                                                 |
 |               | - ``simp config`` sets the hostname.                         |
 +---------------+--------------------------------------------------------------+
@@ -278,7 +341,7 @@ configurations.
 |               | - Creates/updates ``/etc/puppetlabs/puppet/autosign.conf``.  |
 |               | - Updates the following Puppet settings:                     |
 |               |   ``digest_algorithm``, ``keylength``, ``server``,           |
-|               |   ``ca_server``, ``ca_port``, and ``trusted_server_facts``.  |
+|               |   ``ca_server``, and ``ca_port``.                            |
 |               | - Updates ``/etc/hosts`` to ensure a puppet server entry     |
 |               |   exists.                                                    |
 +---------------+--------------------------------------------------------------+
@@ -287,8 +350,12 @@ configurations.
 |               | - If a host YAML file for the SIMP server does not already   |
 |               |   exist in ``/etc/puppetlabs/.../production/data/hosts``     |
 |               |   ``simp config`` will create one from a SIMP template.      |
-|               | - Updates the SIMP server host YAML file with appropriate    |
-|               |   PuppetDB settings.                                         |
+|               |   The template sets ``puppetdb::puppetdb_package`` and       |
+|               |   ``puppetdb::master::config::terminus_package`` to the      |
+|               |   OpenVox packages, ``openvoxdb`` and ``openvoxdb-termini``. |
+|               |   These only take effect if you enable :term:`PuppetDB`,     |
+|               |   which SIMP does not deploy by default. See                 |
+|               |   :ref:`ht-enable-puppetdb`.                                 |
 |               | - Creates YAML file containing global data relevant to       |
 |               |   both the SIMP server and SIMP clients in the 'production', |
 |               |   environment,                                               |
@@ -309,20 +376,13 @@ configurations.
 |               |     repos in the SIMP server's host YAML file, as it is      |
 |               |     already configured to use the more efficient, filesystem |
 |               |     repo.                                                    |
-|               |   - Updates the appropriate OS YUM Updates repository,       |
-|               |     contained at ``/var/www/yum/OSTYPE/MAJORRELEASE/ARCH``.  |
-|               |   - Disables any default CentOS repos.                       |
 |               |                                                              |
 |               | - When the SIMP filesystem YUM repo does not exist, but the  |
-|               |   user wants to use internet repos ``simp config``           |
-|               |                                                              |
-|               |   - Enables internet SIMP server repos in the SIMP server    |
-|               |     host YAML file by adding the                             |
-|               |     ``simp::yum::repo::internet_simp_server`` class.         |
-|               |   - Enables internet SIMP dependency repos for both SIMP     |
-|               |     clients and in the SIMP server by adding the             |
-|               |     ``simp::yum::repo::internet_simp_dependencies`` class    |
-|               |     to ``simp_config_settings.yaml``.                        |
+|               |   user wants to use internet repos, ``simp config`` adds the |
+|               |   ``simp::yum::repo::internet_simp`` class to                |
+|               |   ``simp_config_settings.yaml``, which configures both SIMP  |
+|               |   clients and the SIMP server to use the internet SIMP and   |
+|               |   SIMP dependency YUM repositories.                          |
 |               |                                                              |
 |               | - When the SIMP filesystem YUM repo does not exist and the   |
 |               |   user does not want to use internet repos,                  |
@@ -359,4 +419,42 @@ generate a file ``/root/.simp/.simp_conf.yaml``.  This interim file (aka the
 *safety-save* file), contains the answers up until the point you terminated
 ``simp config``.
 
+.. _ug-simp-config-recovery:
+
+Recovering from a Failed simp config
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Some of :command:`simp config`'s actions are required for the rest:
+configuring the network, setting the hostname, creating the SIMP server's
+host YAML file, generating certificates, creating the local user, and copying
+its SSH authorized keys. When one of these fails, :command:`simp config`
+stops with an error, with only some of its actions applied, and keeps the
+safety-save file. To recover:
+
+#. Fix the problem reported in the error message or in the log file under
+   :file:`/root/.simp/`.
+#. Run the same :command:`simp config` command again, with the same options
+   and answers file, if any.
+#. When :command:`simp config` reports an interrupted session and asks
+   ``Resume the session?``, answer ``yes`` to continue with the saved answers.
+   Answering ``no`` deletes the safety-save file.
+
+You do not need ``--force-config`` to resume a session, even though the
+``production`` environment now exists. To resume without the prompt, add
+``--accept-safety-save`` (``-S``).
+
+To start over instead, back up the ``production`` environment and run
+:command:`simp config --force-config --skip-safety-save` (``-s``).
+``--skip-safety-save`` alone stops with an error, because the ``production``
+environment exists.
+
+When any other action fails, :command:`simp config` does not stop. It reports
+the action as ``failed`` under ``Summary of Applied Changes``, finishes, and
+deletes the safety-save file, so there is no session to resume. Fix the
+problem by hand, or back up the ``production`` environment and run
+:command:`simp config --force-config`.
+
 .. todo simp bootstrap Actions
+
+.. _pupmod-simp-useradd#145: https://github.com/simp/pupmod-simp-useradd/issues/145
+.. _rubygem-simp-cli#266: https://github.com/simp/rubygem-simp-cli/issues/266

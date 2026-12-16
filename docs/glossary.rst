@@ -329,9 +329,8 @@ Glossary of Terms
       Commerce pursuant to the Federal Information Security Management Act
       (FISMA)
 
-      The particular standards of note in SIMP are:
+      The standard of note in SIMP is:
 
-      * `FIPS 140-2 <http://csrc.nist.gov/publications/fips/fips140-2/fips1402.pdf>`__
       * `FIPS 140-3 <https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.140-3.pdf>`__
 
       Source: `FIPS Publications <https://csrc.nist.gov/publications/fips>`__
@@ -677,6 +676,13 @@ Glossary of Terms
       Server` as a replacement on EL8+.
 
       See: `OpenLDAP website <https://www.openldap.org>`__
+
+   OpenBolt
+      The community-maintained fork of :term:`Bolt`, developed by Vox Pupuli.
+      Its :package:`openbolt` package is in the :term:`OpenVox` repository and
+      installs into :file:`/opt/puppetlabs/bolt`.
+
+      See: `OpenBolt documentation <https://docs.openvoxproject.org/openbolt/latest/>`__
 
    OpenVox
       The community-maintained fork of :term:`Puppet`, developed by Vox

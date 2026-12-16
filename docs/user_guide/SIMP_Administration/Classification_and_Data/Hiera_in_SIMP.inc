@@ -20,12 +20,12 @@ in the `Hiera configuration file`_ and looks like the following:
     - name: Per-node data
       paths:
       - "hosts/%{trusted.certname}.yaml"
-      - "hosts/%{facts.fqdn}.yaml"
-      - "hosts/%{facts.hostname}.yaml"
+      - "hosts/%{facts.networking.fqdn}.yaml"
+      - "hosts/%{facts.networking.hostname}.yaml"
 
     - name: Per-domain data
       paths:
-      - "domains/%{facts.domain}.yaml"
+      - "domains/%{facts.networking.domain}.yaml"
 
     - name: Per-OS data
       paths:
@@ -48,11 +48,15 @@ in the `Hiera configuration file`_ and looks like the following:
       - "simp_config_settings.yaml"
       - "scenarios/%{simp_scenario}.yaml"
 
+    - name: SIMP Compliance Engine
+      lookup_key: compliance_engine::enforcement
 
-.. WARNING::
 
-  This may not be accurate for your version of SIMP, please check your local
-  Hiera settings!
+This example leaves out the eyaml levels, which are described in
+:ref:`howto-set-up-and-utilize-hiera-eyaml`. The full file for your version of SIMP is
+:file:`/usr/share/simp/environment-skeleton/puppet/hiera.yaml`, from the
+:package:`simp-environment-skeleton` package. Your environment's own
+:file:`hiera.yaml` may have been changed for your site.
 
 The rest of this document will use this hierarchy as a reference.
 

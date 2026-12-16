@@ -1,26 +1,30 @@
 Cryptographic Protection
 ------------------------
 
-In the default FIPS mode, the SSH daemon limits the key exchange algorithms to:
+On EL8+, the system cryptographic policy decides which ciphers, message
+authentication code (MAC) algorithms and key exchange algorithms the SSH
+daemon offers.  The policy overrides ``Ciphers``, ``MACs`` and
+``KexAlgorithms`` lines in :file:`/etc/ssh/sshd_config`.  On a host in
+:term:`FIPS` mode the policy is ``FIPS``, and on EL9 and EL10 that policy does
+not allow ``hmac-sha1``.
 
-- ecdh-sha2-nistp521
-- ecdh-sha2-nistp384
-- ecdh-sha2-nistp256
-- diffie-hellman-group-exchange-sha256
+To see the policy in force and the algorithms it gives the SSH daemon, run:
 
-In the default FIPS mode, the SSH daemon limits the message authentication code (MAC) algorithms to:
+.. code-block:: bash
 
-- hmac-sha2-256
-- hmac-sha1'
+   update-crypto-policies --show
+   cat /etc/crypto-policies/back-ends/opensshserver.config
 
-In the default FIPS mode, the SSH client limits the key exchange algorithms to:
+To see the algorithms the SSH client uses for a host, run:
 
-- aes256-gcm@openssh.com
-- aes128-gcm@openssh.com
+.. code-block:: bash
 
-In the default FIPS mode, the SSH client limits the MAC algorithms to:
+   ssh -G localhost | grep -E '^(ciphers|macs|kexalgorithms) '
 
-- hmac-sha2-256
-- hmac-sha1'
+The client takes its algorithms from the same policy, except for hosts that
+match an :code:`ssh::client::host_config_entry`.  Each entry writes
+``Ciphers`` and ``MACs`` lines, from its ``ciphers`` and ``macs`` parameters
+or from lists built into the :pupmod:`simp/ssh` module, and those lines
+replace the policy's lists for the hosts it matches.
 
 References: :ref:`SC-13`

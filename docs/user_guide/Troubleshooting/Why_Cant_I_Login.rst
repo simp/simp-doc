@@ -43,7 +43,7 @@ To allow a user to access a particular system, you need to use the
 
    pam::access::rule { 'Allow bob into the system from the proxy only':
      users   => ['bob'],
-     origins => ["proxy.${facts['domain']}"],
+     origins => ["proxy.${facts['networking']['domain']}"],
      comment => 'Bob the proxied'
    }
 
