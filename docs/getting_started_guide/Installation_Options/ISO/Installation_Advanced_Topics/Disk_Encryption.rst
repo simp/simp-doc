@@ -3,10 +3,9 @@
 Disk Encryption
 ---------------
 
-The default installation encrypts the disk.  On the SIMP :term:`ISO`, the
-default boot entry encrypts it, and so does every entry that passes the
-``simp_disk_crypt`` option to the installer.  Which entries those are depends
-on the boot menu:
+The default boot entry of the SIMP :term:`ISO` encrypts the disk, and so does
+every entry that passes the ``simp_disk_crypt`` option to the installer.  Which
+entries those are depends on the boot menu:
 
 * UEFI, on every release, and BIOS on EL10: the entries whose title mentions
   disk encryption.  The default entry is the first one,
@@ -46,6 +45,27 @@ What the Installer Sets Up
    **Every** character in :file:`/etc/.cryptcreds` is part of the key.  The
    file must not end with a newline.
 
+.. _ig-disk-encryption-device:
+
+Finding the Encrypted Partition
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The steps in the next three sections use the shell variable ``DEV`` for the
+encrypted partition.  Run them as ``root``, and set ``DEV`` first:
+
+.. code-block:: bash
+
+   DEV=$(awk '!/^[[:space:]]*#/ && $3 == "/etc/.cryptcreds" {n++; d = $2} END {if (n == 1) print d}' /etc/crypttab)
+   echo "${DEV:?not found}"
+
+The output is ``UUID=<uuid>``.  Keep a note of it: if you open a new shell
+partway through the steps, set ``DEV`` to that value again.
+
+If the command prints ``DEV: not found``, either no line or more than one line
+in :file:`/etc/crypttab` uses :file:`/etc/.cryptcreds` as its key, and the steps
+do not apply.  They handle one partition, and change or delete the key file that
+any others would need.
+
 .. _ig-disk-encryption-passphrase:
 
 Requiring a Passphrase at Boot
@@ -57,9 +77,9 @@ stolen disk stays locked.  Do this after the installation, before the system
 holds data that needs protecting.
 
 The system no longer restarts unattended: every boot waits at the console,
-or a remote console, for the passphrase.  On EL8, :program:`kdump` also waits
-for it after a kernel crash, before it saves the crash dump.  EL9 and EL10 save
-the dump without asking.
+or a remote console, for the passphrase.
+
+#. Set ``DEV`` as described in :ref:`ig-disk-encryption-device`.
 
 #. Make sure that the disk has a passphrase that you know.  If you set a disk
    recovery passphrase during the installation, you can use that one.
@@ -69,31 +89,22 @@ the dump without asking.
 
    .. code-block:: bash
 
-      DEV=$(awk '$3 == "/etc/.cryptcreds" {n++; d = $2} END {if (n == 1) print d}' /etc/crypttab)
-      cryptsetup open --test-passphrase "${DEV:?not found}" && echo OK
+      cryptsetup open --test-passphrase "${DEV:?not set}" && echo OK
 
    Type the passphrase.  This does not unlock or change anything.  Go on only
    if it prints ``OK``.
 
-   ``DEV`` is the encrypted partition whose key is :file:`/etc/.cryptcreds`.
-   If the command prints ``DEV: not found``, either no line or more than one
-   line in :file:`/etc/crypttab` uses that key file.  With no line, these steps
-   do not apply.  With more than one, do not use these steps: they handle one
-   partition, and delete the key file that the others need.
-
-#. Remove the key from the disk header, stop :program:`dracut` from copying
-   it, point :file:`/etc/crypttab` at no key file, delete the key file, and
-   rebuild every :term:`initrd`:
+#. Stop :program:`dracut` from copying the key, point :file:`/etc/crypttab` at
+   no key file, and rebuild every :term:`initrd`:
 
    .. code-block:: bash
 
-      DEV=$(awk '$3 == "/etc/.cryptcreds" {n++; d = $2} END {if (n == 1) print d}' /etc/crypttab)
-      cryptsetup luksRemoveKey "${DEV:?not found}" /etc/.cryptcreds &&
+      : "${DEV:?not set}" &&
       grep -ls cryptcreds /etc/dracut.conf /etc/dracut.conf.d/*.conf |
-        xargs -r sed -i '/install_items/ s|[[:space:]]*/etc/\.cryptcreds||' &&
-      awk '$3 == "/etc/.cryptcreds" {$3 = "none"} 1' /etc/crypttab > /etc/crypttab.new &&
-      cat /etc/crypttab.new > /etc/crypttab &&
-      rm -f /etc/.cryptcreds /etc/crypttab.new /boot/initramfs-*kdump.img &&
+        xargs -r sed -i -e '/install_items/ s|[[:space:]]*/etc/\.cryptcreds||' \
+          -e '/^install_items+="[[:space:]]*"$/d' &&
+      sed -i '/^[[:space:]]*#/! s,[[:space:]]/etc/\.cryptcreds\([[:space:]]\|$\), none\1,' /etc/crypttab &&
+      rm -f /boot/initramfs-*kdump.img &&
       dracut -f --regenerate-all &&
       { ! systemctl -q is-active kdump || systemctl restart kdump; } &&
       echo DONE
@@ -108,23 +119,32 @@ the dump without asking.
    installed kernel, and restarting :program:`kdump` rebuilds its image.
 
 #. Check that no :term:`initrd` holds the key, and that
-   :file:`/etc/crypttab` no longer names it:
+   :file:`/etc/crypttab` no longer uses it:
 
    .. code-block:: bash
 
       for img in /boot/initramfs-*.img; do
         echo "$img: $(lsinitrd "$img" | grep -c cryptcreds)"
       done
-      grep -c cryptcreds /etc/crypttab
+      grep -v '^[[:space:]]*#' /etc/crypttab | grep -c cryptcreds
 
    Every line must end in ``0``.  The installer builds the rescue image,
    :file:`/boot/initramfs-0-rescue-{machine-id}.img`, without the key.  If its
-   line does not end in ``0``, it was rebuilt later.  Delete it; the next kernel
-   that you install creates a new one:
+   line does not end in ``0``, it was rebuilt later, with the key.  Rebuild it
+   without the key, and run the check again:
 
    .. code-block:: bash
 
-      rm -f /boot/*0-rescue-* /boot/.*0-rescue-* /boot/loader/entries/*-0-rescue.conf
+      rm -f /boot/*0-rescue-* /boot/.*0-rescue-* /boot/loader/entries/*-0-rescue.conf &&
+      /usr/lib/kernel/install.d/51-dracut-rescue.install add "$(uname -r)" /boot "/lib/modules/$(uname -r)/vmlinuz" &&
+      echo DONE
+
+#. Remove the key from the disk header, and delete the key file:
+
+   .. code-block:: bash
+
+      cryptsetup luksRemoveKey "${DEV:?not set}" /etc/.cryptcreds &&
+      rm -f /etc/.cryptcreds && echo DONE
 
 #. Restart the system, and type the passphrase when the console asks for it.
 
@@ -134,9 +154,13 @@ Replacing the Key File
 ^^^^^^^^^^^^^^^^^^^^^^
 
 These steps replace the key with a new random one, and keep automatic
-unlocking.  Use them to retire a key that may have been copied, for example
-after a disk image was cloned.  The new key is in the :term:`initrd` files,
-just like the old one, so a stolen disk is no safer than before.
+unlocking.  The new key is in the :term:`initrd` files, just like the old one,
+so a stolen disk is no safer than before.
+
+The new key only unlocks the disk header.  The volume key inside the header,
+which encrypts the data, stays the same.  Someone who has both the old key and a
+copy of the old header, for example from a clone of the disk, can still decrypt
+the disk after these steps.
 
 These steps are an alternative to :ref:`ig-disk-encryption-passphrase`, not
 a follow-up.  They work only on a system that still unlocks with
@@ -146,28 +170,26 @@ a follow-up.  They work only on a system that still unlocks with
 The old key keeps working until the last step, so the system can restart at
 any point before that.
 
+#. Set ``DEV`` as described in :ref:`ig-disk-encryption-device`.
+
 #. Make a new key, add it to the disk header, and check that it unlocks the
    disk:
 
    .. code-block:: bash
 
-      DEV=$(awk '$3 == "/etc/.cryptcreds" {n++; d = $2} END {if (n == 1) print d}' /etc/crypttab)
-      : "${DEV:?not found}" &&
+      : "${DEV:?not set}" &&
       ( umask 077
-        tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 256 > /etc/.cryptcreds.new ) &&
+        LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 256 > /etc/.cryptcreds.new ) &&
       cryptsetup luksAddKey --key-file /etc/.cryptcreds "$DEV" /etc/.cryptcreds.new &&
       cryptsetup open --test-passphrase --key-file /etc/.cryptcreds.new "$DEV" && echo OK
 
-   Go on only if it prints ``OK``.  If it prints ``DEV: not found``, either no
-   line or more than one line in :file:`/etc/crypttab` uses
-   :file:`/etc/.cryptcreds`, and you cannot use these steps.
+   Go on only if it prints ``OK``.
 
 #. Put the new key in place, and rebuild every :term:`initrd`:
 
    .. code-block:: bash
 
-      DEV=$(awk '$3 == "/etc/.cryptcreds" {n++; d = $2} END {if (n == 1) print d}' /etc/crypttab)
-      cryptsetup open --test-passphrase --key-file /etc/.cryptcreds.new "${DEV:?not found}" &&
+      cryptsetup open --test-passphrase --key-file /etc/.cryptcreds.new "${DEV:?not set}" &&
       mv -f /etc/.cryptcreds /etc/.cryptcreds.old &&
       mv -f /etc/.cryptcreds.new /etc/.cryptcreds &&
       chmod 0400 /etc/.cryptcreds &&
@@ -194,8 +216,7 @@ any point before that.
 
    .. code-block:: bash
 
-      DEV=$(awk '$3 == "/etc/.cryptcreds" {n++; d = $2} END {if (n == 1) print d}' /etc/crypttab)
-      cryptsetup open --test-passphrase --key-file /etc/.cryptcreds "${DEV:?not found}" &&
+      cryptsetup open --test-passphrase --key-file /etc/.cryptcreds "${DEV:?not set}" &&
       cryptsetup luksRemoveKey "$DEV" /etc/.cryptcreds.old &&
       rm -f /etc/.cryptcreds.old && echo DONE
 
@@ -237,25 +258,15 @@ These systems have no recovery passphrase until you add one:
 In the first three cases, the installer also records a warning, and the command
 that adds a passphrase, in :file:`/root/postinstall.err`.
 
-To add a recovery passphrase to an installed system, run these commands as
-``root``:
+To add a recovery passphrase to an installed system:
 
-#. Find the encrypted device in :file:`/etc/crypttab`:
-
-   .. code-block:: bash
-
-      dev=$(awk '$3 == "/etc/.cryptcreds" {print $2}' /etc/crypttab)
-      echo "$dev"
-
-   The output must be a single ``UUID=<uuid>``.  If it is empty, the system
-   does not unlock its disk with :file:`/etc/.cryptcreds`, and these steps do
-   not apply.
+#. Set ``DEV`` as described in :ref:`ig-disk-encryption-device`.
 
 #. Add the passphrase:
 
    .. code-block:: bash
 
-      cryptsetup luksAddKey --key-file /etc/.cryptcreds "$dev"
+      cryptsetup luksAddKey --key-file /etc/.cryptcreds "${DEV:?not set}"
 
    :command:`cryptsetup` asks for the new passphrase twice, and checks it
    against the password policy in :file:`/etc/security/pwquality.conf`.  If it
@@ -267,7 +278,7 @@ To add a recovery passphrase to an installed system, run these commands as
 
    .. code-block:: bash
 
-      cryptsetup open --test-passphrase --verbose "$dev"
+      cryptsetup open --test-passphrase --verbose "${DEV:?not set}"
 
    Type the passphrase.  The output includes ``Key slot <n> unlocked.``
 
