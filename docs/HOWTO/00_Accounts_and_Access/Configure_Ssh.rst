@@ -38,13 +38,14 @@ configuration of specific ``sshd`` settings found in :program:`sshd_config` to
 :code:`ssh::server::conf`.  Detailed descriptions of the these settings are provided
 in the ``sshd_config(5)`` man page.
 
-The :code:`ssh::server::conf` class uses a number of SIMP-specific parameters, such
-as whether the system is FIPS enabled, has a firewall, or utilizes LDAP. This
-allows seamless integration of SSH with other SIMP-managed applications in the
-larger SIMP environment.  For example, ``ssh::server::conf`` ensures the
-appropriate fallback ciphers are used, ensures proper authentication is
-configured, and allows SSH traffic through the firewall.  More detailed
-information is provided in the :pupmod:`simp/ssh` module README file.
+The :code:`ssh::server::conf` class has SIMP-specific parameters, such as
+``firewall``, ``ldap`` and ``sssd``, that integrate SSH with other SIMP-managed
+applications.  For example, when ``firewall`` is ``true``, the class allows SSH
+traffic through the firewall.  More detailed information is provided in the
+:pupmod:`simp/ssh` module README file.
+
+The system cryptographic policy, not :code:`ssh::server::conf`, decides which
+ciphers, MACs and key exchange algorithms ``sshd`` offers.
 
 Configuring :code:`ssh::server::conf` from Hiera
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
