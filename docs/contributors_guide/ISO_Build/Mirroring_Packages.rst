@@ -246,6 +246,8 @@ To do so:
 The packages are in :file:`_download_path/bolt-pulp3-config-el{N}`, where
 :file:`{N}` is the release.
 
+.. _gsg-copy_packages_into_build_container:
+
 Copy the Packages Into the Build Container
 ------------------------------------------
 
@@ -259,10 +261,10 @@ process.
    podman cp "_download_path/bolt-pulp3-config-el${el_major:?}" "simp_build_el${el_major:?}:/tmp/_download_path/"
    podman exec -it "simp_build_el${el_major:?}" chown -R build_user:build_user /tmp/_download_path
 
-Copy only the release that you are building.  The build steps take every
-directory under :file:`/tmp/_download_path`, so the first command removes any
-packages that an earlier copy left there.  The command also works on a new
-container, and when you copy the same release again.
+Copy only the release that you are building.  The first command removes any
+packages that an earlier copy left in :file:`/tmp/_download_path`, so that they
+don't mix with the new copy.  The commands also work on a new container, and
+when you copy the same release again.
 
 (Optional) Cleanup
 ------------------
