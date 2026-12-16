@@ -89,8 +89,12 @@ def get_simp_version(rootdir=ROOTDIR, simp_github_raw_base=SIMP_GITHUB_RAW_BASE,
             retval['simp_branch'] = default_simp_branch
 
     retval['full_version'] = '-'.join([retval['version'], retval['release']])
-    patch_wildcard = re.sub(r'\.\d$', '.X', retval['version'])
-    minor_wildcard = re.sub(r'\.\d\.X$', '.X', patch_wildcard)
+
+    # A pre-release (e.g., 7.0.0~alpha.3) belongs to the same version family as
+    # the release it leads up to, so ignore everything from the '~' on.
+    base_version = retval['version'].split('~')[0]
+    patch_wildcard = re.sub(r'\.\d+$', '.X', base_version)
+    minor_wildcard = re.sub(r'\.\d+\.X$', '.X', patch_wildcard)
     retval['version_family'] = [patch_wildcard, minor_wildcard]
 
     return retval
@@ -125,8 +129,7 @@ def __extract_from_url(simp_spec_url):
             for line in simp_spec_content:
                 _tmp = line.split()
                 if 'Version:'.encode('ASCII') in _tmp:
-                    version_list = _tmp[-1].decode('ASCII').split('.')
-                    version = '.'.join(version_list[0:3]).strip()
+                    version = _tmp[-1].decode('ASCII').strip()
                     result['version'] = re.sub(r'%\{.*?\}', '', version)
   
                 elif 'Release:'.encode('ASCII') in _tmp:
