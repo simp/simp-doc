@@ -43,11 +43,8 @@ This section describes how to configure the kickstart server.
         simp::classes:
           - simp::server::kickstart
 
-   - This profile class manages TFTP and the web site that serves the
-     kickstart files.  It also publishes the client bootstrap script.  On EL8
-     and EL9, it manages DHCP too.  EL10 does not include the DHCP server that
-     SIMP manages, so on an EL10 SIMP server you need to provide your own DHCP
-     server.
+   - This profile class manages DHCP, TFTP and the web site that serves the
+     kickstart files.  It also publishes the client bootstrap script.
 
    - After adding the above class, run puppet: :command:`puppet agent -t`.
 
@@ -63,6 +60,10 @@ This section describes how to configure the kickstart server.
      configuration script.  See :ref:`ug-pxe-simp-server` below.
    - :file:`diskdetect.sh`: Example script to determine disks available
      on a system and then apply disk configuration.
+   - :file:`diskrecovery.sh`: Script that asks for a :ref:`disk recovery
+     passphrase <ig-disk-encryption-recovery>` on the console during an
+     encrypted install.  Installs that use :code:`simp_disk_crypt` stop when
+     this file is missing.
    - :file:`repodetect.sh`: Script that writes the repositories for the
      installed system.  The comments at the top of the file describe the
      YUM server layout it expects.
@@ -71,9 +72,9 @@ This section describes how to configure the kickstart server.
    :file:`simp_server_x86_64.cfg` for each of EL8, EL9 and EL10.  The copies
    for each release have the same file names, so this guide adds the release
    to the name, for example :file:`pupclient_x86_64_el9.cfg`.
-   :file:`diskdetect.sh` and :file:`repodetect.sh` support EL8, EL9 and EL10.
-   The kickstarts download them from :file:`https://{KSSERVER}/ks/`, so do not
-   rename them.
+   :file:`diskdetect.sh`, :file:`diskrecovery.sh` and :file:`repodetect.sh`
+   support EL8, EL9 and EL10.  The kickstarts download them from
+   :file:`https://{KSSERVER}/ks/`, so do not rename them.
 
    - If you installed the SIMP server from the ISO, the files for its EL
      release are already in :file:`/var/www/ks`.  Rename the two
@@ -89,7 +90,7 @@ This section describes how to configure the kickstart server.
             sudo curl -fsSLo /var/www/ks/${f}_el${el}.cfg ${ks}/${el}/x86_64/DVD/ks/${f}.cfg
           done
         done
-        for f in diskdetect.sh repodetect.sh; do
+        for f in diskdetect.sh diskrecovery.sh repodetect.sh; do
           sudo curl -fsSLo /var/www/ks/${f} ${ks}/10/x86_64/DVD/ks/${f}
         done
 
