@@ -21,10 +21,10 @@ To see the algorithms the SSH client uses for a host, run:
 
    ssh -G localhost | grep -E '^(ciphers|macs|kexalgorithms) '
 
-The client takes its algorithms from the same policy, except for hosts that
-match an :code:`ssh::client::host_config_entry`.  Each entry writes
-``Ciphers`` and ``MACs`` lines, from its ``ciphers`` and ``macs`` parameters
-or from lists built into the :pupmod:`simp/ssh` module, and those lines
-replace the policy's lists for the hosts it matches.
+The client takes its algorithms from the same policy, unless a ``ciphers`` or
+``macs`` list is set in Puppet.  A list on an
+:code:`ssh::client::host_config_entry` replaces the policy's list for the hosts
+that entry matches.  :code:`ssh::client::ciphers` and :code:`ssh::client::macs`
+do the same for every entry that does not set its own list.
 
 References: :ref:`SC-13`
