@@ -45,7 +45,7 @@ jobs:
           python-version: '3.15'
           cache: 'pip'
       - run: pip install -r requirements.txt pytest
-      - run: pytest -x --capture=no docs/conflib/get_simp_version_test.py
+      - run: pytest -x --capture=no docs/conflib/get_simp_version_test.py docs/conflib/version_map_to_rst_test.py
 
   build-html-docs:
     name: 'Build HTML docs'

@@ -1,8 +1,10 @@
 #!/usr/bin/python
 
 
+import pathlib
 import sys
 import re
+import tempfile
 import unittest
 
 from .get_simp_version import *
@@ -279,6 +281,40 @@ class TestGetSimpVersion(unittest.TestCase):
     self.assertIsNotNone(simp_version_dict['full_version'])
     self.assertIsNotNone(simp_version_dict['version_family'])
     self.assertEqual(simp_version_dict['simp_branch'], 'master')
+
+
+class TestSimpSpecVersions(unittest.TestCase):
+  """ Versions read from a simp.spec on local disk; no network needed """
+
+  def version_from_spec(self, version, release):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      spec_dir = os.path.join(tmpdir, 'simp-core', 'master', 'src', 'assets', 'simp', 'build')
+      os.makedirs(spec_dir)
+      with open(os.path.join(spec_dir, 'simp.spec'), 'w') as spec:
+        spec.write('Name: simp\nVersion: ' + version + '\nRelease: ' + release + '\n')
+
+      return get_simp_version(tmpdir, pathlib.Path(tmpdir).as_uri(), 'master', False)
+
+  def test_prerelease(self):
+    result = self.version_from_spec('7.0.0~alpha.3', '1%{?dist}')
+    self.assertEqual(result['version'], '7.0.0~alpha.3')
+    self.assertEqual(result['release'], '1')
+    self.assertEqual(result['full_version'], '7.0.0~alpha.3-1')
+    self.assertEqual(result['version_family'], ['7.0.X', '7.X'])
+
+  def test_release(self):
+    result = self.version_from_spec('7.0.0', '1%{?dist}')
+    self.assertEqual(result['full_version'], '7.0.0-1')
+    self.assertEqual(result['version_family'], ['7.0.X', '7.X'])
+
+  def test_old_style_prerelease(self):
+    result = self.version_from_spec('6.6.0', 'Alpha%{?dist}%{?snapshot_release}')
+    self.assertEqual(result['full_version'], '6.6.0-Alpha')
+    self.assertEqual(result['version_family'], ['6.6.X', '6.X'])
+
+  def test_multiple_digits(self):
+    result = self.version_from_spec('7.10.12', '1%{?dist}')
+    self.assertEqual(result['version_family'], ['7.10.X', '7.X'])
 
 if __name__ == '__main__':
   suite = unittest.TestLoader().loadTestsFromTestCase(TestGetSimpVersion)

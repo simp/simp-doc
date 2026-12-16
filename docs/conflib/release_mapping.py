@@ -139,8 +139,9 @@ def version_map_to_rst(full_version, version_family, ver_map):
             if ver in ver_map_releases:
                 simp_release = ver
                 print("Warning: version mapper falling back to " + simp_release, file=sys.stderr)
-            else:
-                simp_release = None
+                break
+        else:
+            simp_release = None
 
     if simp_release:
         release_mapping_list.append('* **SIMP ' + simp_release + '**')
