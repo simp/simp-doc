@@ -29,6 +29,53 @@ Run these steps as ``root`` on the SIMP server.
 
       cp -a /etc/puppetlabs /root/puppetlabs-6.6.0
 
+#. Check your environments before you update. OpenVox 9 rejects some code that
+   Puppet 6 and 7 accept, such as code that reads an unknown variable. This
+   affects every node as soon as the new server starts. See
+   :ref:`changelog-7.0.0-openvox` for the full list of changes.
+
+   Run this for each environment, with its name in place of ``production``:
+
+   .. code-block:: sh
+
+      puppet lookup --compile --environment production \
+        --strict=error --strict_variables simp_options::puppet::server
+
+   It should print the name of your Puppet server. If it prints an ``Evaluation
+   Error`` or ``Could not parse``, fix the code that it names.
+
+   This only checks the code that the SIMP server itself uses. To check the code
+   for your other nodes, turn on the same settings on the old server:
+
+   .. code-block:: sh
+
+      puppet config set strict error --section main
+      puppet config set strict_variables true --section main
+      systemctl restart puppetserver
+
+   Let every node run Puppet, and fix any errors. These settings are the
+   defaults in OpenVox 9, so you can leave them on. To turn them off again:
+
+   .. code-block:: sh
+
+      puppet config delete strict --section main
+      puppet config delete strict_variables --section main
+      systemctl restart puppetserver
+
+#. Turn off the nightly package update. By default, SIMP 6.6.0 updates all
+   packages on each node every night. Once the OpenVox packages are in a node's
+   repositories, that would replace Puppet before the node's environment is
+   ready. Add this to the Hiera data of every environment, then let every node
+   run Puppet:
+
+   .. code-block:: yaml
+
+      simp::yum::schedule::enable: false
+
+#. If your server gets its packages from online repositories and not from a SIMP
+   ISO, add the OpenVox repository. See *Install The OpenVox Repository* in
+   :ref:`gsg-installing_simp_from_a_repository`.
+
 #. Follow the :ref:`ug-general-upgrade-instructions` up to and including the
    step that installs the RPMs. Leave the Puppet agent disabled.
 
@@ -37,6 +84,10 @@ Run these steps as ``root`` on the SIMP server.
    .. code-block:: sh
 
       rpm -q openvox-agent openvox-server
+
+   If either one is not installed, stop here. None of the server's repositories
+   has the OpenVox packages. Check the list with ``dnf repolist``, add the
+   missing repository, and run ``yum update -y`` again.
 
 #. Enable and start the server:
 
@@ -59,7 +110,25 @@ Run these steps as ``root`` on the SIMP server.
    Each one is saved next to the file that it would have replaced. Compare the
    two, and keep your own file unless you need a setting from the new one.
 
-#. Continue with the rest of the :ref:`ug-general-upgrade-instructions`.
+#. Continue with the :ref:`ug-general-upgrade-instructions`, but stop before the
+   step that re-enables Puppet. The SIMP server is now an OpenVox 9 agent, and
+   its catalog does not compile in an environment from SIMP 6.6.0.
+
+#. In the environment that you just updated, do all the steps in
+   :ref:`upgrade-7.0.0-compliance-engine` and
+   :ref:`upgrade-7.0.0-legacy-facts`.
+
+#. Assign the SIMP server to the updated environment. If you use SIMP's node
+   classifier, see :ref:`howto-simp-enc`.
+
+#. Do the last step of the :ref:`ug-general-upgrade-instructions`, which
+   re-enables Puppet.
+
+#. Update your other nodes in the same order. On each one, disable Puppet and
+   stop its timer, update the packages, assign the node to the updated
+   environment, then re-enable Puppet and the timer. The commands are the same
+   as on the SIMP server. When all nodes are done, remove the
+   ``simp::yum::schedule::enable`` setting.
 
 .. _upgrade-7.0.0-compliance-engine:
 
