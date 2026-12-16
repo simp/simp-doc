@@ -84,8 +84,8 @@ Images for EL9 and EL10 are published as well: change ``el8`` to ``el9`` or
 an EL10 ISO yet.
 
 The build images run as ``build_user`` and have :github:`simp/simp-core`
-cloned into :file:`/home/build_user/simp-core`.  They have Ruby 3.2 (OpenVox 8)
-and Ruby 4.0 (OpenVox 9) installed, and Ruby 3.2 is the default.
+cloned into :file:`/home/build_user/simp-core`.  They have Ruby 4.0 (OpenVox 9)
+and Ruby 3.2 (OpenVox 8) installed, and Ruby 4.0 is the default.
 
 Use an Existing Image
 """""""""""""""""""""
@@ -104,8 +104,8 @@ Build a Fresh Container
 
 If you need changes that have not been published yet, build the image from the
 Dockerfiles in the :file:`build/Dockerfiles` directory of
-:github:`simp/simp-core`.  To make Ruby 4.0 the default, add
-``--build-arg ruby_version=4.0`` to the :program:`buildah` command.
+:github:`simp/simp-core`.  To make Ruby 3.2 the default, add
+``--build-arg ruby_version=3.2`` to the :program:`buildah` command.
 
 .. code-block:: bash
 
