@@ -6,6 +6,61 @@ Upgrading from SIMP-6.6.0 to SIMP-7.0.0
 .. contents:: :local:
    :depth: 3
 
+.. _upgrade-7.0.0-openvox:
+
+Replace Puppet with OpenVox on the SIMP Server
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+SIMP 7.0.0 uses OpenVox 9 instead of Puppet. On an EL8 SIMP server, the normal
+package update replaces ``puppet-agent`` with ``openvox-agent`` and
+``puppetserver`` with ``openvox-server``. Your configuration files and
+certificates are kept. The service is still named ``puppetserver``.
+
+.. IMPORTANT::
+
+   Removing the old ``puppetserver`` package stops and disables the
+   ``puppetserver`` service. No node can get a catalog until you start it again.
+
+Run these steps as ``root`` on the SIMP server.
+
+#. Back up the Puppet configuration and certificates:
+
+   .. code-block:: sh
+
+      cp -a /etc/puppetlabs /root/puppetlabs-6.6.0
+
+#. Follow the :ref:`ug-general-upgrade-instructions` up to and including the
+   step that installs the RPMs. Leave the Puppet agent disabled.
+
+#. Check that the OpenVox packages are installed:
+
+   .. code-block:: sh
+
+      rpm -q openvox-agent openvox-server
+
+#. Enable and start the server:
+
+   .. code-block:: sh
+
+      systemctl enable --now puppetserver
+
+#. Check that the server still has your certificates:
+
+   .. code-block:: sh
+
+      puppetserver ca list --all
+
+#. Find the new default configuration files:
+
+   .. code-block:: sh
+
+      find /etc/puppetlabs /etc/sysconfig -name '*.rpmnew'
+
+   Each one is saved next to the file that it would have replaced. Compare the
+   two, and keep your own file unless you need a setting from the new one.
+
+#. Continue with the rest of the :ref:`ug-general-upgrade-instructions`.
+
 .. _upgrade-7.0.0-compliance-engine:
 
 Enable the Compliance Engine in Existing Environments
