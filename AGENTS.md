@@ -64,5 +64,6 @@ reStructuredText error can drop content without failing. After a change:
 3. Run every command you added on each OS release the page covers.
 
 The other CI jobs are the Python unit tests
-(`pytest docs/conflib/get_simp_version_test.py`) and the RELENG checks
-(`bundle exec rake pkg:check_version` and `pkg:create_tag_changelog`).
+(`pytest docs/conflib/get_simp_version_test.py docs/conflib/version_map_to_rst_test.py`)
+and the RELENG checks (`bundle exec rake pkg:check_version` and
+`pkg:create_tag_changelog`).
