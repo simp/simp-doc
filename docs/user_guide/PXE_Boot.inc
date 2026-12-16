@@ -43,8 +43,8 @@ This section describes how to configure the kickstart server.
         simp::classes:
           - simp::server::kickstart
 
-   - This profile class adds management of DHCP, DNS, the Kickstart service,
-     as well as the example provisioning script.
+   - This profile class manages DHCP, TFTP and the web site that serves the
+     kickstart files.  It also publishes the client bootstrap script.
 
    - After adding the above class, run puppet: :command:`puppet agent -t`.
 
@@ -109,8 +109,7 @@ This section describes how to configure the kickstart server.
        <grub_user_management>` for more information.
 
    - :code:`#KSSERVER#` and :code:`#YUMSERVER#`: the host names or IP
-     addresses of the kickstart and YUM servers.  They default to the SIMP
-     server in :program:`simp config`.
+     addresses of the kickstart and YUM servers.
    - :code:`#LINUXDIST#`: the OS directory name on the YUM server, which is
      the ``os.name`` fact of the installed system (``RedHat``, ``AlmaLinux``,
      ``Rocky`` or ``OracleLinux``).  It is case sensitive.
@@ -135,8 +134,13 @@ This section describes how to configure the kickstart server.
 #. Type :command:`chown root:apache /var/www/ks/*` to ensure that all files are
    owned by ``root`` and in the ``apache`` group.
 
-#. Type :command:`chmod 640 /var/www/ks/*` to change the permissions so the owner can
-   read and write the file and the ``apache`` group can only read.
+#. Change the permissions so that the owner can read and write the files and
+   the ``apache`` group can only read them.  An ISO install also has a
+   :file:`dvd` directory here, so the command changes files only:
+
+   .. code-block:: bash
+
+      sudo find /var/www/ks -maxdepth 1 -type f -exec chmod 640 {} +
 
 .. NOTE::
 
@@ -160,11 +164,17 @@ Kickstarting a SIMP server
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 :file:`simp_server_x86_64.cfg` installs a SIMP server over the network.  It
-installs :package:`openvox-server` and, when the YUM server has a SIMP
-repository, the :package:`simp` and :package:`simp-adapter` packages.  It uses
-the same placeholders and kernel command line options as
-:file:`pupclient_x86_64.cfg`.  After the first boot, continue with
-:ref:`ug-initial_server_configuration`.
+uses the same placeholders and kernel command line options as
+:file:`pupclient_x86_64.cfg`.
+
+It installs :package:`openvox-server`.  It also installs the :package:`simp`
+and :package:`simp-adapter` packages when the YUM server has a SIMP repository
+in :file:`/var/www/yum/SIMP/{LINUXDIST}/{MAJORRELEASE}/{ARCH}/SIMP`.  Without
+that repository, the installer leaves the file :file:`/root/SIMP_NOT_INSTALLED`
+on the new server, and you have to install the :package:`simp` package
+yourself.  See :ref:`gsg-installing_simp_from_a_repository`.
+
+After the first boot, continue with :ref:`ug-initial_server_configuration`.
 
 Setting up TFTP
 ---------------
@@ -196,7 +206,8 @@ Verify the static files are in the correct location:
 3. Under the linux-install directory you should find a directory named
    :file:`{OSTYPE}-{MAJORRELEASE}.{MINORRELEASE}-{ARCH}/` and a
    **relative**-link to this directory named
-   :file:`{OSTYPE}-{MAJORRELEASE}-{ARCH}/`.
+   :file:`{OSTYPE}-{MAJORRELEASE}-{ARCH}/`.  ``{OSTYPE}`` is in lower case
+   here, for example :file:`almalinux-9-x86_64/`.
 
 4. Under :file:`{OSTYPE}-{MAJORRELEASE}.{MINORRELEASE}-{ARCH}/`, you should find
    the files:
@@ -206,8 +217,8 @@ Verify the static files are in the correct location:
 
    If these files are not where they should be, then create the directories as
    needed and copy the files from
-   :file:`/var/www/yum/<OSTYPE>/<MAJORRELEASE>/<ARCH>/images/pxeboot/`
-   or from the images directory on the SIMP DVD. The link name is what is used
+   :file:`/var/www/yum/{LINUXDIST}/{MAJORRELEASE}/{ARCH}/images/pxeboot/`
+   or from :file:`/images/pxeboot` on the ISO. The link name is what is used
    in the resources in the :file:`tftpboot.pp` manifest examples.
 
    .. NOTE::
@@ -247,8 +258,10 @@ to set up the various files to model different systems.
    * Replace :code:`KSSERVER` with the IP address of kickstart server (or the code
      to look up the IP Address using :term:`Hiera`).
 
-   * Replace :code:`OSTYPE` with the correct value for the systems you will be
-     PXE booting.
+   * Replace :code:`OSTYPE` with the OS of the systems you will be PXE booting,
+     in lower case, so that it matches the directory names under
+     :file:`linux-install`.  For example, use ``almalinux`` for AlmaLinux and
+     ``redhat`` for RHEL.
 
    * You will need to know what kickstart file you are using.  BIOS and UEFI
      boot use the same kickstart file, but each EL release has its own.  The
