@@ -202,7 +202,7 @@ build container, where :file:`{N}` is the release.  Move ``BaseOS`` and
 .. code-block:: bash
 
    src=/tmp/_download_path/bolt-pulp3-config-el$(rpm -E %rhel)
-   [ -d "${src}" ] || echo "ERROR: ${src} not found; copy the packages first" >&2
+   [ -d "${src}" ] || echo "ERROR: ${src} missing; copy the packages first" >&2
    mkdir -p reposync/SimpRepos
    for repo in "${src}"/*; do
      [ -e "${repo}" ] || continue
