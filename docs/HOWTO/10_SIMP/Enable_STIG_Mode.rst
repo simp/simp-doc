@@ -85,9 +85,12 @@ Set a GRUB password
 ^^^^^^^^^^^^^^^^^^^
 
 On every supported OS except RHEL 8, the STIG profiles add the
-:pupmod:`simp/simp_grub` module to the node. That module needs a password, and
-the node's catalog fails to compile without one. The password replaces any GRUB
-password that you set when you installed the node.
+:pupmod:`simp/simp_grub` module to the node. That module needs a GRUB user name
+and a password, and the node's catalog fails to compile without them. The
+password replaces any GRUB password that you set when you installed the node.
+
+Choose a user name other than ``root``, the default GRUB user name, because the
+STIG requires a unique one.
 
 Generate a password hash:
 
@@ -95,10 +98,12 @@ Generate a password hash:
 
    grub2-mkpasswd-pbkdf2
 
-Then add the part of the output that starts with ``grub.pbkdf2.sha512.``:
+Then add the user name and the part of the output that starts with
+``grub.pbkdf2.sha512.``:
 
 .. code-block:: yaml
 
+   simp_grub::admin: "<username>"
    simp_grub::password: "grub.pbkdf2.sha512.10000.<salt>.<hash>"
 
 Place the system in STIG-enforcing mode
