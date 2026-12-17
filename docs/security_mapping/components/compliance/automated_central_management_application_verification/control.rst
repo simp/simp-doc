@@ -1,9 +1,9 @@
 Automated Central Management / Application / Verification
 ---------------------------------------------------------
 
-SIMP has a custom function that is embedded within the module code to validate
-each variable.  Those variables are then verified against SIMP default
-configuration settings using hiera.  Each time puppet runs on a client, the
-hiera variables are validated against SIMP defaults.
+The SIMP Compliance Engine supplies the settings of the enforced compliance
+profiles to Puppet through Hiera.  Each time Puppet runs on a client, it
+compares the system with those settings and corrects any managed setting that
+differs.  Values that an administrator sets in Hiera override the profiles.
 
 References: :ref:`CM-7 (1)`

@@ -997,11 +997,11 @@ Glossary of Terms
       Comparison: `SIMP Editions Overview <https://www.onyxpoint.com/simp.html>`__
 
    SIMP Compliance Engine
-      A SIMP component that adds the capability to evaluate your
-      :term:`Puppet` code for compliance with a policy as well as enforcing
-      that the code enacts the specified policy.
+      A :term:`Hiera backend` that enforces a policy by supplying the values of
+      a :term:`SIMP Compliance Profile` to :term:`Puppet` :term:`class`
+      parameters.
 
-      See: `SIMP Compliance Engine Repository <https://github.com/simp/pupmod-simp-compliance_markup>`__
+      See: `SIMP Compliance Engine Repository <https://github.com/simp/rubygem-simp-compliance_engine>`__
 
    Compliance Profile
    SIMP Compliance Profile

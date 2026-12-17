@@ -3,154 +3,129 @@
 The SIMP Compliance Engine
 --------------------------
 
-The :term:`SIMP Compliance Engine` allows users to enable validation and
-enforcement of inbuilt and/or custom compliance. :term:`SIMP Community Edition`
-contains freely available profiles generally maintained by the community.
-:term:`SIMP Enterprise Edition` contains additional profiles targeted more at
-commercial regulations. Enforcement is done at the Puppet :term:`class
-parameter` level and validation may be done against both :term:`classes` and
-:term:`defined resource types`.
+The :term:`SIMP Compliance Engine` applies :term:`SIMP compliance profiles
+<SIMP compliance profile>` to your nodes. A profile is a named set of values
+for Puppet :term:`class` parameters. When you enforce a profile, its values
+reach the classes through :term:`automatic parameter lookup`.
 
-This capability is provided by the `simp-compliance_markup`_ Puppet module and
-will be renamed at some point in the future to ``simp-compliance_engine`` for
-clarity.
+The :pupmod:`simp/compliance_engine` Puppet module provides this capability. It
+is a :term:`Hiera backend`, so you enable it in :file:`hiera.yaml` and do not
+include a class.
 
-.. IMPORTANT::
+.. NOTE::
 
-   Your system must be configured to use at least :term:`Hiera` version 5 for
-   the Compliance Engine to function properly.
-
-   SIMP 6.3+ supports this capability out of the box but earlier versions may
-   need to `perform a Hiera migration`_.
+   The Compliance Engine only enforces profiles. It does not create the
+   compliance reports that the ``compliance_markup`` module created in earlier
+   SIMP releases.
 
 Enabling the SIMP Compliance Engine
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In the Puppet implementation, the Compliance Engine is a :term:`Hiera backend`
-that provides data from :term:`SIMP compliance profile` data sets for use in
-configuring Puppet classes via :term:`automatic parameter lookup`.
+New SIMP environments already have the Compliance Engine enabled. To enable it
+in an environment that you created before SIMP 7.0.0, follow
+:ref:`upgrade-7.0.0-compliance-engine`. The order of those steps matters.
 
-The following example demonstrates how to enable the SIMP Compliance Engine in
-an example ``hiera.yaml`` configuration.
+The Compliance Engine is the last level of the ``hierarchy`` in the
+environment's :file:`hiera.yaml`:
 
 .. code-block:: yaml
 
    ---
    version: 5
    defaults:
-     datadir: "data"
-     data_hash: "yaml_data"
+     datadir: data
+     data_hash: yaml_data
+
    hierarchy:
-     # Anything defined at this level of the hierarchy will override settings
-     # in the SIMP Compliance Engine
-     - name: "Higher Priority Items"
+     # Data at these levels overrides the enforced profiles
+     - name: Per-node data
        paths:
-         - "mandatory.yaml"
+         - "hosts/%{trusted.certname}.yaml"
 
-     - name: "SIMP Compliance Engine"
-       lookup_key: "compliance_markup::enforcement"
-
-     # Anything defined at this level of the hierarchy will be overridden by
-     # the SIMP Compliance Engine.
-     - name: "Lower Priority Items"
+     - name: General data
        paths:
-         - "optional.yaml"
+         - "common.yaml"
 
-.. NOTE::
+     # Keep this level last
+     - name: SIMP Compliance Engine
+       lookup_key: compliance_engine::enforcement
 
-   Hierarchy lookups happen from top to bottom and stop at the first match.
-   This means that if the SIMP Compliance Engine is in enforcing mode and is at
-   the top of the hierarchy, then it cannot be overridden except by an
-   :term:`ENC`. See the `Hiera config file syntax`_ page for additional
-   information.
+This example is shortened. The :file:`hiera.yaml` in a SIMP environment has
+more levels.
 
-After configuring Hiera, you then need to include the ``compliance_markup`` class.
+:term:`Hiera` searches the levels from top to bottom. With the Compliance Engine
+last, a value that you set in your own Hiera data overrides the value from a
+profile. See the `Hiera config file syntax`_ page for more information.
 
-.. code-block:: puppet
+The ``simp:defaults`` Profile
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-   include 'compliance_markup'
+Many SIMP modules only install their packages unless you enforce the
+``simp:defaults`` profile. This profile holds the settings that SIMP applies to
+a system by default.
+
+The ``simp``, ``simp_lite`` and ``poss`` scenarios enforce ``simp:defaults``.
+The ``remote_access`` scenario does not enforce a profile.
 
 Discovering Available Profiles
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Prior to SIMP 6.4, all profile data was embedded into the
-``simp-compliance_markup`` module.  As of 6.4, the data has been split across
-the modules with each SIMP module containing the module's specific profile data
-in the ``SIMP`` directory.
+Each module can carry profile data in its
+:file:`SIMP/compliance_profiles` directory. SIMP |simp_version| has these
+profiles for Linux:
 
-Data for modules that are not maintained by the SIMP organization are still
-housed in ``simp-compliance_markup``.
+* ``simp:defaults``
+* ``disa:mac-1:classified``, ``disa:mac-1:sensitive``, ``disa:mac-1:public``
+* ``disa:mac-2:classified``, ``disa:mac-2:sensitive``, ``disa:mac-2:public``
+* ``disa:mac-3:classified``, ``disa:mac-3:sensitive``, ``disa:mac-3:public``
 
-At this time, SIMP CE comes with two publicly available profiles, ``disa_stig``
-and ``nist_800_53:rev4``.
+The ``disa`` profiles apply :term:`DISA STIG` settings. Choose the one that
+matches your system's Mission Assurance Category (MAC) level and
+classification. They have settings for RHEL 8, 9 and 10, and for Oracle Linux 8
+and 9. On any other OS, they change nothing.
 
-A ``simp`` subcommand will eventually be provided to help discover available
-profiles in different environments but, for now, you can use the following code
-snippet:
+The ``disa`` profiles are in the
+:github:`simp/pupmod-sicura-simp_enterprise_el_disa` module, which the
+:package:`simp-extras` package installs on the SIMP server. The module must also
+be in your environment's :file:`modules` directory. See
+:ref:`howto-generate-a-simp-puppetfile`.
 
-.. code-block:: sh
+To list the profiles in the ``production`` environment, run this on the SIMP
+server:
 
-    ruby -r yaml -e "puts Dir. \
-      glob('/etc/puppetlabs/code/environments/production/modules/*/{SIMP,simp}/compliance_profiles/*.yaml'). \
-      map{|x| begin YAML.load_file(x); rescue; end; }.compact. \
-      map{|x| x['profiles'] && x['profiles'].keys}. \
-      compact.flatten.sort.uniq"
+.. code-block:: bash
+
+   /opt/puppetlabs/puppet/bin/ruby \
+     -I /etc/puppetlabs/code/environments/production/modules/compliance_engine/lib \
+     -r compliance_engine \
+     -e 'data = ComplianceEngine::Data.new' \
+     -e 'data.open_environment("/etc/puppetlabs/code/environments/production/modules")' \
+     -e 'puts data.profiles.keys.sort'
+
+The list can include a profile that has no settings for your OS.
 
 Profile Enforcement
 ^^^^^^^^^^^^^^^^^^^
 
-The selection of profiles to enforce is based on the ``lookup_key`` entry in
-the ``hiera.yaml`` configuration as shown in the previous section.
-
-In this case, the ``lookup_key``, is ``compliance_markup::enforcement`` and
-should be set in Hiera as an Array of compliance profiles that you would like
-to apply, in priority order.
-
-If you wanted to conform with the requirements of the :term:`DISA STIG`, you
-would apply the ``disa_stig`` profile as shown below:
+Set ``compliance_engine::enforcement`` in Hiera to the list of profiles that
+you want to enforce. For example, to enforce a ``disa`` profile on one node, add
+this to the node's file in :file:`data/hosts`:
 
 .. code-block:: yaml
 
    ---
-   compliance_markup::enforcement:
-     - "disa_stig"
+   compliance_engine::enforcement:
+     - disa:mac-1:classified
 
-The next run of Puppet on the nodes to which this Hiera data applies would then
-have their parameters set to meet the STIG requirements as mapped by parameter
-in the associated compliance profile.
+In the scenarios that enforce ``simp:defaults``, Hiera adds your list in front
+of the scenario's list. This node enforces ``disa:mac-1:classified`` and then
+``simp:defaults``, so you do not need to repeat ``simp:defaults``.
 
-Additional profiles may be made available by various Puppet modules, such as
-those provided by :term:`SIMP EE`.
+When two profiles set different values for the same parameter, the profile that
+comes first in the list wins. Lists and hashes are combined.
 
-Code-Level Compliance Validation
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+The settings apply the next time Puppet runs on the node. To turn on STIG
+settings without losing access to the node, follow
+:ref:`howto-enable-stig-mode`.
 
-The SIMP Compliance Engine also provides a mechanism for generating reports
-based on the Puppet parameters that are set at compile time and where those
-differ from the parameters that are expected for a particular compliance
-profile.
-
-.. NOTE::
-
-   Enforcement and validation are two distinct capabilities and the settings of
-   one do not affect the other. This allows you to validate against multiple
-   profiles independently of any particular enforcement setting.
-
-In the following example, we want to validate against the ``nist_800_53_r4`` profile:
-
-.. code-block:: yaml
-
-   ---
-   compliance_markup::validate_profiles:
-     - "nist_800_53_r4"
-
-By default, reports will be generated on the Puppet server and written to the
-**server's** ``vardir`` which, by default, is
-``/opt/puppetlabs/server/data/puppetserver/simp/compliance_reports``. Only the
-latest compliance report for a host is stored. The report is a YAML format that
-may easily be offloaded for analysis and processing and fully documented in the
-`simp-compliance_markup`_ Puppet module.
-
-.. _`Hiera config file syntax`: https://puppet.com/docs/puppet/latest/hiera_config_yaml_5.html
-.. _`perform a Hiera migration`: https://puppet.com/docs/puppet/latest/hiera_migrate.html
-.. _`simp-compliance_markup`: https://github.com/simp/pupmod-simp-compliance_markup
+.. _Hiera config file syntax: https://docs.openvoxproject.org/openvox/latest/hiera_config_yaml_5.html

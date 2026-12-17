@@ -6,6 +6,10 @@
    The following is a short example from a CentOS 7 scan. You will need to
    adjust all content as appropriate.
 
+   SIMP 7.0.0 and later do not have the ``disa_stig`` profile that this example
+   names. Use the name of the profile that you enforced, such as
+   ``disa:mac-1:classified``. See :ref:`SIMP Compliance Engine` for the list.
+
 TEMPLATE - SSG Scan - EL 7 STIG
 ===============================
 

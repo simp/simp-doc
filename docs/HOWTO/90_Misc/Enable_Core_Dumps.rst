@@ -14,8 +14,6 @@ or by enforcing the ``simp:defaults`` compliance profile (see
 .. code-block:: yaml
 
    ---
-   # Use compliance_markup::enforcement instead if your Hiera configuration
-   # uses the older compliance_markup backend
    compliance_engine::enforcement:
      - simp:defaults
 

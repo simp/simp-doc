@@ -1,3 +1,5 @@
+.. _howto-enable-stig-mode:
+
 HOWTO Enable STIG Mode on a SIMP System
 =======================================
 
@@ -18,6 +20,15 @@ Assumptions
    all nodes if you so choose.
 
 #. You are using the :code:`production` :term:`Puppet Environment`
+
+#. Your node runs RHEL 8, 9 or 10, or Oracle Linux 8 or 9. The STIG profiles
+   have no settings for any other OS, so enforcing one there changes nothing.
+
+#. The :github:`simp/pupmod-sicura-simp_enterprise_el_disa` module, which
+   contains the STIG profiles, is in your environment's :file:`modules`
+   directory under the name ``simp_enterprise_el_disa``. The
+   :package:`simp-extras` package installs the module on the SIMP server. See
+   :ref:`howto-generate-a-simp-puppetfile` to add it to your environment.
 
 #. You have a regular user named ``stiguser`` that will be used for remote
    access to your system and for escalation of privileges to ``root``. This is
@@ -70,6 +81,31 @@ Configure selinux to allow ``stiguser`` to run privileged commands
        selinux_user: staff_u
        selinux_mlsrange: "s0-s0:c0.c1023"
 
+Set a GRUB password
+^^^^^^^^^^^^^^^^^^^
+
+On every supported OS except RHEL 8, the STIG profiles add the
+:pupmod:`simp/simp_grub` module to the node. That module needs a GRUB user name
+and a password, and the node's catalog fails to compile without them. The
+password replaces any GRUB password that you set when you installed the node.
+
+Choose a user name other than ``root``, the default GRUB user name, because the
+STIG requires a unique one.
+
+Generate a password hash:
+
+.. code-block:: bash
+
+   grub2-mkpasswd-pbkdf2
+
+Then add the user name and the part of the output that starts with
+``grub.pbkdf2.sha512.``:
+
+.. code-block:: yaml
+
+   simp_grub::admin: "<username>"
+   simp_grub::password: "grub.pbkdf2.sha512.10000.<salt>.<hash>"
+
 Place the system in STIG-enforcing mode
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -77,42 +113,29 @@ Now that you have ensured that ``stiguser`` can access your system as well
 as escalate to an administrative user without being blocked by SELinux, you are
 ready to enable STIG-enforcing mode.
 
-First, include the SIMP Compliance Engine backend in the hierarchy defined
-in the environments hiera.yaml,
-:file:`/etc/puppetlabs/code/environments/production/hiera.yaml`.
-Place it under the hierarchy tag just before default:
+First, open the environment's :file:`hiera.yaml`,
+:file:`/etc/puppetlabs/code/environments/production/hiera.yaml`, and check that
+the SIMP Compliance Engine is the last level of the ``hierarchy``:
 
 .. code-block:: yaml
-   :emphasize-lines: 11,12
-
-   ---
-   version: 5
-   defaults:
-     datadir: data
-     data_hash: yaml_data
-
-   hierarchy:
-
-   ...
 
    - name: SIMP Compliance Engine
-     lookup_key: compliance_markup::enforcement
+     lookup_key: compliance_engine::enforcement
 
-   - name: General data
-     paths:
-     - "default.yaml"
-     - "common.yaml"
+New SIMP environments have this level. If yours does not, follow
+:ref:`upgrade-7.0.0-compliance-engine` before you continue.
 
-   ...
+Then add the following to the ``stig.your.domain.yaml`` file that we have been
+editing:
 
-Then  add the following to the ``stig.your.domain.yaml`` file that we
-have been editing:
+.. code-block:: yaml
 
-.. code:: yaml
+   compliance_engine::enforcement:
+     - disa:mac-1:classified
 
-   compliance_markup::enforcement:
-     - disa_stig
-
+Replace ``disa:mac-1:classified`` with the profile for your system's MAC level
+and classification. :ref:`SIMP Compliance Engine` lists the profiles and
+explains how they combine with ``simp:defaults``.
 
 Next Steps
 ----------
@@ -146,4 +169,4 @@ For additional information see the `vendor documentation on confined and unconfi
 and/or `Dan Walsh's blog`_.
 
 .. _Dan Walsh's blog: https://danwalsh.livejournal.com/66587.html
-.. _vendor documentation on confined and unconfined users: https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/7/html/selinux_users_and_administrators_guide/sect-security-enhanced_linux-targeted_policy-confined_and_unconfined_users
+.. _vendor documentation on confined and unconfined users: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/managing-confined-and-unconfined-users_using-selinux
