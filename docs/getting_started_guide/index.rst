@@ -10,5 +10,6 @@ Welcome to SIMP!
 
   Introduction
   System_Requirements
-  Known OS Compatibility <../dynamic/Known_OS_Compatibility>
+  Supported_Operating_Systems
+  ISO Media <../dynamic/Known_OS_Compatibility>
   Installation_Options/index

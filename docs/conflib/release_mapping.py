@@ -173,8 +173,8 @@ def known_os_compatibility_rst(simp_version_dict,
         default_simp_branch, on_rtd)
 
     os_compat_rst = """
-    Known OS Compatibility
-    ----------------------
+    ISO Media
+    ---------
 
     {0}
     """.format(version_map_to_rst(simp_version_dict['full_version'],

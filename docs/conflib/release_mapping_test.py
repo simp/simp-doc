@@ -92,7 +92,7 @@ class TestReleaseMapping(unittest.TestCase):
     )
     if debug: print(doc)
 
-    self.assertTrue('Known OS Compatibility' in doc)
+    self.assertTrue('ISO Media' in doc)
     self.assertFalse('No SIMP Mapping Data Found' in doc)
 
 
@@ -123,8 +123,8 @@ class TestReleaseMapping(unittest.TestCase):
     shutil.rmtree(local_simp_core_path)
 
     expected ="""
-Known OS Compatibility
-----------------------
+ISO Media
+---------
 
 * **SIMP 5.2.1-0**
 
@@ -168,8 +168,8 @@ Known OS Compatibility
     shutil.rmtree(local_simp_core_path)
 
     expected ="""
-Known OS Compatibility
-----------------------
+ISO Media
+---------
 
 * **SIMP 5.1.X**
 
@@ -211,7 +211,7 @@ Known OS Compatibility
     if debug: print(doc)
     shutil.rmtree(local_simp_core_path)
 
-    self.assertTrue('Known OS Compatibility' in doc)
+    self.assertTrue('ISO Media' in doc)
     self.assertTrue('No SIMP Mapping Data Found' in doc)
 
   def test_5(self):
@@ -243,8 +243,8 @@ Known OS Compatibility
     # - only 6.X was in release mappings file
     # - there was a Fedora mappings file with old CentOS/RHEL versions
     expected ="""
-Known OS Compatibility
-----------------------
+ISO Media
+---------
 
 * **SIMP 6.X**
 
@@ -304,8 +304,8 @@ Known OS Compatibility
     )
     if debug: print(doc)
     expected ="""
-Known OS Compatibility
-----------------------
+ISO Media
+---------
 
 * **SIMP 4.3.1-0**
 
@@ -344,7 +344,7 @@ Known OS Compatibility
     )
     if debug: print(doc)
 
-    self.assertTrue('Known OS Compatibility' in doc)
+    self.assertTrue('ISO Media' in doc)
     self.assertTrue('No SIMP Mapping Data Found' in doc)
 
 if __name__ == '__main__':

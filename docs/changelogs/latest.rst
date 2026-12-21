@@ -27,11 +27,26 @@ OS compatibility
 
 This release supports the following operating systems on x86_64:
 
++--------+-------------+----------------+
+| OS     | SIMP server | Managed system |
++========+=============+================+
+| EL8    | Yes         | Yes            |
++--------+-------------+----------------+
+| EL9    | Yes         | Yes            |
++--------+-------------+----------------+
+| EL10   | No          | Yes            |
++--------+-------------+----------------+
+
+Here EL8, EL9 and EL10 mean these distributions:
+
 * AlmaLinux 8, 9 and 10
 * CentOS Stream 9 and 10
 * Oracle Linux 8, 9 and 10
 * Red Hat Enterprise Linux 8, 9 and 10
 * Rocky Linux 8, 9 and 10
+
+A SIMP server in :term:`FIPS` mode is not supported in this release.  See
+:ref:`changelog-7.0.0-fips-servers`.
 
 .. todo::
 
@@ -40,7 +55,40 @@ This release supports the following operating systems on x86_64:
 EL9 and EL10 support
 ^^^^^^^^^^^^^^^^^^^^
 
-This release adds support for EL9 and EL10.
+This release adds support for EL9 and EL10.  EL9 is supported for SIMP servers
+and managed systems.  EL10 is supported for managed systems only.
+
+.. _changelog-7.0.0-el10-servers:
+
+EL10 SIMP servers are not supported yet
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+An EL10 host cannot be a SIMP server in this release.  A SIMP server runs the
+DHCP server for PXE installs.  EL10 does not ship the ISC DHCP server, only
+Kea, and SIMP cannot manage Kea yet.  EL10 SIMP server support is planned for
+a later 7.x release.  It is tracked in these issues:
+
+* `simp/pupmod-simp-dhcp#143`_: manage Kea.
+* `simp/pupmod-simp-simp#421`_: set up DHCP for kickstarts on EL10.
+* `simp/simp-core#1071`_: build an EL10 ISO.
+
+.. _changelog-7.0.0-fips-servers:
+
+SIMP servers in FIPS mode are not supported yet
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A SIMP server on a host in :term:`FIPS` mode is not supported in this
+release.  Support is planned for a later 7.x release.  It is tracked in
+`simp/simp-core#1097`_, along with these issues:
+
+* `simp/simp-core#1023`_: ship the OpenVox FIPS builds, and test a SIMP server
+  in FIPS mode.
+* `simp/pupmod-simp-pupmod#289`_: Puppet Server settings on FIPS hosts.
+* `simp/rubygem-simp-cli#250`_: :program:`simp config` and
+  :program:`simp bootstrap` settings on FIPS hosts.
+
+Modules that do not support EL10 yet
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 A few modules do not support EL10 yet:
 
@@ -49,14 +97,6 @@ A few modules do not support EL10 yet:
 * :pupmod:`simp/mate`
 * :pupmod:`simp/vnc`: EL10 does not ship TigerVNC.
 * :pupmod:`simp/x2go`
-
-.. todo::
-
-   Say whether an EL10 host can be a SIMP server.  A SIMP server needs a DHCP
-   server for PXE installs, and EL10 has only Kea, which SIMP cannot manage
-   yet (simp/pupmod-simp-dhcp#143).  Unless Kea support is in the release,
-   EL10 is supported only for managed systems, and ``simp config`` and
-   ``simp bootstrap`` refuse to set up an EL10 SIMP server.
 
 AlmaLinux and Rocky Linux support
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -439,3 +479,10 @@ Known Bugs and Limitations
 
 .. _Upgrading from Puppet 7 to Puppet 8: https://www.puppet.com/docs/puppet/8/upgrading-from-puppet7.html
 .. _retirement tracking issue: https://github.com/simp/pupmod-simp-selinux/issues/170
+.. _simp/pupmod-simp-dhcp#143: https://github.com/simp/pupmod-simp-dhcp/issues/143
+.. _simp/pupmod-simp-simp#421: https://github.com/simp/pupmod-simp-simp/issues/421
+.. _simp/simp-core#1071: https://github.com/simp/simp-core/issues/1071
+.. _simp/simp-core#1097: https://github.com/simp/simp-core/issues/1097
+.. _simp/simp-core#1023: https://github.com/simp/simp-core/issues/1023
+.. _simp/pupmod-simp-pupmod#289: https://github.com/simp/pupmod-simp-pupmod/issues/289
+.. _simp/rubygem-simp-cli#250: https://github.com/simp/rubygem-simp-cli/issues/250
