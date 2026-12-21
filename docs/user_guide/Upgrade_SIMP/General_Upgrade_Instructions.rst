@@ -110,6 +110,10 @@ steps as ``root``:
       # are ready for these changes.
       puppet agent --disable
 
+      # SIMP 6.6.0 and later: also stop the timer that runs Puppet. By default,
+      # it re-enables a disabled agent after about four and a half hours.
+      systemctl disable --now puppet_agent.timer
+
       # Make sure yum picks up the new RPMs
       yum clean all; yum makecache
 
@@ -143,6 +147,9 @@ steps as ``root``:
 
       puppet agent --enable
       puppet agent -t
+
+      # SIMP 6.6.0 and later: start the timer again
+      systemctl enable --now puppet_agent.timer
 
 Upgrading systems that use control repositories
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
