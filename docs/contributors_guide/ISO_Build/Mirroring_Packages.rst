@@ -86,6 +86,38 @@ want to build and copy the file from it:
 The commands in the rest of this guide use ``el_major`` and ``config``.  If you
 open a new shell, set them again.
 
+.. _gsg-choosing_packages:
+
+Choose the Packages
+-------------------
+
+The configuration only lists what a SIMP server and its clients need (see
+:ref:`gsg-iso-contents`).  To change what is on your ISO, edit the file before
+you go on.  Each repository can have these lists:
+
+* ``rpms``: packages to add, by name
+* ``packagegroups``: IDs of package groups to add, with all of their packages
+* ``modules``: module streams to add, such as ``postgresql:16``
+* ``exclude_rpms``: packages to leave out, even when a package group lists them
+  or another package could use them.  These are shell patterns that match a
+  package's name, or its name and architecture, such as ``kernel-uek*`` or
+  ``*.i686``.
+
+Dependencies are added for you.  For example, to add the compilers from
+``AppStream``:
+
+.. code-block:: yaml
+
+   AppStream:
+     # ...
+     rpms:
+     - name: gcc
+     - name: gcc-c++
+     # ...
+
+If you also want the installer to install a package, add it to the
+``%packages`` section of the kickstart.
+
 Import the RHEL Media
 ---------------------
 

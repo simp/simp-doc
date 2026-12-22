@@ -25,13 +25,81 @@ You can obtain a SIMP installation ISO using one of the following methods:
 
 #. Downloading an ISO image file
 
-   * Official releases are available at https://download.simp-project.com/simp/ISO/
+   * SIMP 7 ISOs for EL9 are attached to the `simp-core releases`_, with their
+     checksums and package lists.  See :ref:`gsg-iso-joining_the_parts` if the
+     ISO is split.
+   * Older releases are available at https://download.simp-project.com/simp/ISO/
 
 #. *[Advanced]* :ref:`gsg-building_a_simp_iso` for yourself
 
    * The contents of the ISO can be customized to your preferences.
    * This is the only way to obtain a SIMP ISO that installs a licensed
      commercial OS, such as Red Hat Enterprise Linux (:term:`RHEL`).
+
+.. _simp-core releases: https://github.com/simp/simp-core/releases
+
+
+.. _gsg-iso-joining_the_parts:
+
+Joining a split ISO
+^^^^^^^^^^^^^^^^^^^
+
+GitHub limits release files to 2 GiB, so a larger ISO is split into files that
+end in ``.part1``, ``.part2`` and so on.  Download all of the parts and the
+``.sha256`` file to one directory.  Then join the parts and check the result:
+
+.. code-block:: bash
+
+   iso=SIMP-<version>-<OS>-x86_64.iso
+   cat "${iso}".part* > "${iso}"
+   sha256sum -c "${iso}.sha256"
+
+On Windows, join them in a Command Prompt, and compare the checksum with the
+first line of the ``.sha256`` file:
+
+.. code-block:: bat
+
+   copy /b <iso>.part1+<iso>.part2 <iso>
+   certutil -hashfile <iso> SHA256
+
+
+.. _gsg-iso-contents:
+
+What the ISO includes
+^^^^^^^^^^^^^^^^^^^^^
+
+The ISO is not a full copy of the OS.  A SIMP server that is installed from it
+copies its packages to :file:`/var/www/yum`, and serves them to its clients.
+So the ISO has the packages for both:
+
+* The OS installer, and a minimal OS with the Red Hat Compatible Kernel and
+  hardware firmware
+* OpenVox, OpenVoxDB, and the SIMP modules and tools
+* The packages that a SIMP server needs, such as the web, DHCP, DNS, TFTP and
+  LDAP servers
+* The packages that SIMP's modules and compliance profiles install on servers
+  and clients
+* Everything that those packages depend on
+
+It leaves out, among others:
+
+* Graphical desktops and most desktop applications
+* Compilers, most development (``-devel``) packages, and :program:`dkms`
+* Container tools, such as :program:`podman`
+* Database servers other than PostgreSQL
+* 32-bit (``i686``) packages
+* The Unbreakable Enterprise Kernel (``kernel-uek``), on ISOs that are built
+  from Oracle Linux
+
+The ``.rpms.txt`` file with each release lists every package on the ISO.
+
+If your systems need other packages, you can either:
+
+* Give them access to another repository, such as a mirror of the OS vendor's
+  repositories
+* Build an ISO that has them.  See :ref:`gsg-choosing_packages` for how to
+  change the package list, and :ref:`gsg-building_a_simp_iso` for the whole
+  process.
 
 
 .. _gsg-iso-installing_the_os:
